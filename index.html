@@ -1,0 +1,3145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>JRE Memory Visualizer Pro</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    :root {
+      --kw: #569cd6;
+      --str: #ce9178;
+      --cm: #6a9955;
+      --num: #b5cea8;
+      --cls: #4ec9b0;
+      --mth: #dcdcaa;
+      --op: #d4d4d4;
+      --blue: #58a6ff;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #e3b341;
+      --purple: #bc8cff;
+      --cyan: #56d364;
+      --bg: #1e1e1e;
+      --bg2: #252526;
+      --bg3: #2d2d2d;
+      --bg4: #333;
+      --border: #3e3e42;
+      --text: #d4d4d4;
+      --muted: #858585;
+      --gblue: 0 0 16px rgba(88, 166, 255, .35);
+      --ggreen: 0 0 16px rgba(63, 185, 80, .35);
+      --gred: 0 0 16px rgba(248, 81, 73, .35);
+      --gyellow: 0 0 16px rgba(227, 179, 65, .35);
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text)
+    }
+
+    /* ── HEADER ── */
+    header {
+      height: 38px;
+      background: #323233;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      flex-shrink: 0;
+      z-index: 50
+    }
+
+    header h1 {
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #4ec9b0, #569cd6, #bc8cff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+      margin-right: 4px
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 4px
+    }
+
+    select,
+    button {
+      font-family: 'Inter', sans-serif
+    }
+
+    .hbtn {
+      padding: 3px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all .18s;
+      background: var(--bg3);
+      color: var(--text)
+    }
+
+    .hbtn:hover {
+      border-color: var(--blue);
+      color: var(--blue)
+    }
+
+    .hbtn:disabled {
+      opacity: .35;
+      cursor: not-allowed
+    }
+
+    #btn-parse {
+      background: #0e639c;
+      color: #fff;
+      border-color: #0e639c
+    }
+
+    #btn-parse:hover:not(:disabled) {
+      background: #1177bb;
+      border-color: #1177bb;
+      box-shadow: var(--gblue)
+    }
+
+    #btn-step {
+      background: #16825d;
+      color: #fff;
+      border-color: #16825d
+    }
+
+    #btn-step:hover:not(:disabled) {
+      background: #1a9b6e;
+      box-shadow: var(--ggreen)
+    }
+
+    #btn-run {
+      background: #6b2fbb;
+      color: #fff;
+      border-color: #6b2fbb
+    }
+
+    #btn-run:hover:not(:disabled) {
+      background: #7c35d6;
+      box-shadow: 0 0 14px rgba(107, 47, 187, .5)
+    }
+
+    #btn-reset {
+      background: #6c2020;
+      color: #fff;
+      border-color: #6c2020
+    }
+
+    #btn-reset:hover {
+      background: #8a2020;
+      box-shadow: var(--gred)
+    }
+
+    .hsel {
+      background: var(--bg3);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 11px
+    }
+
+    .hsel:focus {
+      outline: none;
+      border-color: var(--blue)
+    }
+
+    .step-badge {
+      font-size: 10px;
+      color: var(--muted);
+      min-width: 72px;
+      text-align: right
+    }
+
+    /* ── PROGRESS ── */
+    .prog-bar {
+      height: 2px;
+      background: var(--bg3);
+      flex-shrink: 0;
+      overflow: hidden
+    }
+
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #569cd6, #bc8cff, #4ec9b0);
+      transition: width .35s ease;
+      position: relative
+    }
+
+    .prog-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .25), transparent);
+      animation: shim 1.8s infinite
+    }
+
+    @keyframes shim {
+      0% {
+        transform: translateX(-100%)
+      }
+
+      100% {
+        transform: translateX(200%)
+      }
+    }
+
+    /* ── WORKSPACE ── */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      height: calc(100vh - 40px)
+    }
+
+    /* ── CODE PANEL ── */
+    .code-panel {
+      display: flex;
+      flex-direction: column;
+      width: 50%;
+      min-width: 280px;
+      max-width: 80%;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      position: relative;
+      flex-shrink: 0
+    }
+
+    .code-toolbar {
+      height: 32px;
+      background: #2d2d2d;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 0 6px;
+      flex-shrink: 0
+    }
+
+    .ctbtn {
+      padding: 2px 8px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 10px;
+      background: transparent;
+      color: var(--text);
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      gap: 3px
+    }
+
+    .ctbtn:hover {
+      background: var(--bg4);
+      border-color: var(--border)
+    }
+
+    .ctbtn svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor
+    }
+
+    .ct-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 3px
+    }
+
+    .file-upload-btn {
+      position: relative;
+      overflow: hidden
+    }
+
+    .file-upload-btn input[type=file] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 0
+    }
+
+    .code-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative
+    }
+
+    .gutter {
+      width: 44px;
+      background: #1e1e1e;
+      border-right: 1px solid #333;
+      flex-shrink: 0;
+      overflow: hidden;
+      padding: 8px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #858585;
+      text-align: right;
+      user-select: none;
+      padding-right: 6px
+    }
+
+    .gutter-line {
+      display: block;
+      height: 1.6em
+    }
+
+    .editor-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden
+    }
+
+    #code-highlight {
+      position: absolute;
+      inset: 0;
+      padding: 8px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre;
+      overflow: auto;
+      pointer-events: none;
+      z-index: 1;
+      color: var(--text)
+    }
+
+    #code-textarea {
+      position: absolute;
+      inset: 0;
+      padding: 8px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      color: transparent;
+      caret-color: #aeafad;
+      z-index: 2;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 4
+    }
+
+    #code-textarea:focus {
+      outline: none
+    }
+
+    .active-line-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1.6em;
+      background: rgba(86, 156, 214, .08);
+      border-left: 2px solid #569cd6;
+      pointer-events: none;
+      z-index: 0;
+      transition: top .2s ease
+    }
+
+    /* Syntax colors */
+    .kw {
+      color: #569cd6;
+      font-weight: 600
+    }
+
+    .str {
+      color: #ce9178
+    }
+
+    .cm {
+      color: #6a9955;
+      font-style: italic
+    }
+
+    .num {
+      color: #b5cea8
+    }
+
+    .cls-name {
+      color: #4ec9b0
+    }
+
+    .mth-name {
+      color: #dcdcaa
+    }
+
+    .op {
+      color: #d4d4d4
+    }
+
+    .ann {
+      color: #c586c0
+    }
+
+    /* Drag handle */
+    .drag-handle {
+      width: 5px;
+      background: var(--border);
+      cursor: col-resize;
+      flex-shrink: 0;
+      position: relative;
+      transition: background .15s
+    }
+
+    .drag-handle:hover,
+    .drag-handle.dragging {
+      background: #569cd6
+    }
+
+    .drag-handle::after {
+      content: '⋮';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: var(--muted);
+      font-size: 14px;
+      letter-spacing: -2px
+    }
+
+    /* Fullscreen */
+    .code-panel.fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100% !important;
+      max-width: 100% !important;
+      z-index: 200;
+      height: 100%
+    }
+
+    .code-panel.fullscreen .fullscreen-btn {
+      color: var(--yellow)
+    }
+
+    /* ── VIZ PANELS ── */
+    .viz-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0
+    }
+
+    .viz-row {
+      display: flex;
+      flex: 1;
+      overflow: hidden
+    }
+
+    .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      min-width: 0
+    }
+
+    .panel-title {
+      height: 26px;
+      padding: 0 10px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      background: var(--bg2)
+    }
+
+    .pdot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%
+    }
+
+    #pMeta .pdot {
+      background: #f85149;
+      box-shadow: var(--gred)
+    }
+
+    #pStack .pdot {
+      background: #3fb950;
+      box-shadow: var(--ggreen)
+    }
+
+    #pHeap .pdot {
+      background: #e3b341;
+      box-shadow: var(--gyellow)
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow: auto;
+      padding: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent
+    }
+
+    /* ── STACK FRAMES ── */
+    .sf {
+      background: linear-gradient(135deg, var(--bg3), #1a2332);
+      border: 1px solid #2a3a52;
+      border-radius: 6px;
+      margin-bottom: 7px;
+      overflow: hidden;
+      animation: f3d .35s cubic-bezier(.34, 1.56, .64, 1)
+    }
+
+    @keyframes f3d {
+      0% {
+        opacity: 0;
+        transform: perspective(500px) rotateX(-25deg) translateY(-12px) scale(.92)
+      }
+
+      100% {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .sf-head {
+      padding: 5px 10px;
+      background: rgba(86, 156, 214, .1);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--blue);
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(86, 156, 214, .15);
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .sf-tag {
+      font-size: 9px;
+      color: var(--muted);
+      background: var(--bg);
+      border-radius: 3px;
+      padding: 1px 5px
+    }
+
+    .sf-body {
+      padding: 5px 10px
+    }
+
+    .vr {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      padding: 1.5px 0;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .vname {
+      color: #bc8cff;
+      min-width: 80px;
+      font-weight: 700
+    }
+
+    .vval {
+      color: #3fb950
+    }
+
+    .vval.ref {
+      color: #58a6ff;
+      font-weight: 700
+    }
+
+    .vval.nul {
+      color: #858585;
+      font-style: italic
+    }
+
+    /* ── HEAP OBJECTS ── */
+    .ho {
+      background: linear-gradient(135deg, var(--bg3), #1a2a1a);
+      border: 1px solid #2a4030;
+      border-radius: 6px;
+      margin-bottom: 7px;
+      animation: h3d .4s cubic-bezier(.34, 1.56, .64, 1);
+      position: relative
+    }
+
+    @keyframes h3d {
+      0% {
+        opacity: 0;
+        transform: perspective(500px) rotateY(-18deg) scale(.85);
+        box-shadow: var(--gyellow)
+      }
+
+      60% {
+        box-shadow: var(--gyellow)
+      }
+
+      100% {
+        opacity: 1;
+        transform: none;
+        box-shadow: none
+      }
+    }
+
+    .ho-head {
+      padding: 5px 10px;
+      background: rgba(227, 179, 65, .1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(227, 179, 65, .15)
+    }
+
+    .ho-id {
+      color: #e3b341;
+      font-weight: 700;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .ho-cls {
+      color: #4ec9b0;
+      font-size: 9.5px;
+      background: rgba(78, 201, 176, .08);
+      border: 1px solid rgba(78, 201, 176, .2);
+      border-radius: 3px;
+      padding: 1px 6px
+    }
+
+    .ho-body {
+      padding: 5px 10px
+    }
+
+    .fr {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      padding: 1.5px 0;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .fname {
+      color: #bc8cff;
+      min-width: 100px;
+      font-weight: 700
+    }
+
+    .fval {
+      color: var(--text)
+    }
+
+    .fval.ref {
+      color: #58a6ff
+    }
+
+    .fval.nul {
+      color: #858585;
+      font-style: italic
+    }
+
+    /* ── METASPACE ── */
+    .mc {
+      margin-bottom: 10px
+    }
+
+    .mc-cls {
+      font-size: 10px;
+      font-weight: 700;
+      color: #f85149;
+      padding: 3px 8px;
+      background: rgba(248, 81, 73, .07);
+      border-radius: 3px;
+      margin-bottom: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      border-left: 2px solid #f85149
+    }
+
+    .mi {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-family: 'JetBrains Mono', monospace;
+      animation: mIn .25s ease
+    }
+
+    @keyframes mIn {
+      0% {
+        opacity: 0;
+        transform: translateX(-8px)
+      }
+
+      100% {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .mkey {
+      color: #bc8cff;
+      font-weight: 700
+    }
+
+    .mval {
+      color: #e3b341
+    }
+
+    /* ── EXPLAIN PANEL ── */
+    .explain-panel {
+      width: 255px;
+      min-width: 200px;
+      background: var(--bg2);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden
+    }
+
+    .ep-header {
+      height: 26px;
+      padding: 0 10px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #1a1a2e;
+      color: var(--purple);
+      flex-shrink: 0
+    }
+
+    .voice-btn {
+      margin-left: auto;
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 9px;
+      background: var(--bg3);
+      color: var(--text);
+      transition: all .2s
+    }
+
+    .voice-btn.speaking {
+      background: rgba(248, 81, 73, .2);
+      border-color: var(--red);
+      color: var(--red);
+      animation: vPulse 1s infinite
+    }
+
+    @keyframes vPulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .5
+      }
+    }
+
+    .ep-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px
+    }
+
+    .ecard {
+      background: linear-gradient(135deg, rgba(188, 140, 255, .04), rgba(86, 156, 214, .04));
+      border: 1px solid rgba(188, 140, 255, .12);
+      border-radius: 7px;
+      padding: 10px;
+      margin-bottom: 8px;
+      animation: eIn .35s ease
+    }
+
+    @keyframes eIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+
+      100% {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .ebadge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 8px;
+      display: inline-block;
+      margin-bottom: 5px;
+      letter-spacing: .04em
+    }
+
+    .b-jvm {
+      background: rgba(86, 156, 214, .18);
+      color: #569cd6
+    }
+
+    .b-mem {
+      background: rgba(63, 185, 80, .18);
+      color: #3fb950
+    }
+
+    .b-stk {
+      background: rgba(188, 140, 255, .18);
+      color: #bc8cff
+    }
+
+    .b-gc {
+      background: rgba(248, 81, 73, .18);
+      color: #f85149
+    }
+
+    .b-oop {
+      background: rgba(227, 179, 65, .18);
+      color: #e3b341
+    }
+
+    .b-arr {
+      background: rgba(78, 201, 176, .18);
+      color: #4ec9b0
+    }
+
+    .etext {
+      font-size: 11px;
+      line-height: 1.65;
+      color: var(--text)
+    }
+
+    .etext strong {
+      color: #569cd6
+    }
+
+    .etext em {
+      color: #e3b341
+    }
+
+    .etext code {
+      color: #4ec9b0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px
+    }
+
+    .ewhy {
+      margin-top: 6px;
+      font-size: 9.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 5px;
+      line-height: 1.55
+    }
+
+    .ep-hist {
+      border-top: 1px solid var(--border);
+      padding: 6px 8px;
+      max-height: 120px;
+      overflow: auto;
+      flex-shrink: 0;
+      background: var(--bg)
+    }
+
+    .ep-hist-title {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--purple);
+      letter-spacing: .06em;
+      margin-bottom: 3px
+    }
+
+    .hi {
+      font-size: 9.5px;
+      color: var(--muted);
+      padding: 2px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, .03);
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .hi:hover {
+      color: var(--text)
+    }
+
+    .ep-placeholder {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.6
+    }
+
+    .ep-placeholder span {
+      font-size: 26px;
+      display: block;
+      margin-bottom: 8px
+    }
+
+    /* ── SVG OVERLAY ── */
+    #svg-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99
+    }
+
+    @keyframes dashAnim {
+      to {
+        stroke-dashoffset: 0
+      }
+    }
+
+    /* ── BOTTOM BAR ── */
+    .bottom-bar {
+      height: 24px;
+      background: #007acc;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      font-size: 10.5px;
+      gap: 12px;
+      flex-shrink: 0
+    }
+
+    .bb-item {
+      color: rgba(255, 255, 255, .8);
+      display: flex;
+      align-items: center;
+      gap: 4px
+    }
+
+    .bb-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff;
+      animation: bbp 1s infinite;
+      display: none
+    }
+
+    .bb-dot.on {
+      display: inline-block
+    }
+
+    @keyframes bbp {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .2
+      }
+    }
+
+    .bb-step {
+      color: #fff;
+      font-weight: 600
+    }
+
+    /* ── UTILITIES ── */
+    .ph {
+      text-align: center;
+      padding: 24px 8px;
+      color: var(--muted);
+      font-size: 10.5px
+    }
+
+    .ph span {
+      font-size: 22px;
+      display: block;
+      margin-bottom: 6px
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px
+    }
+
+    .tooltip {
+      position: fixed;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 9.5px;
+      color: var(--text);
+      pointer-events: none;
+      z-index: 999;
+      display: none;
+      max-width: 200px
+    }
+  /* ══ 3D CLASS LOADING ANIMATION ══ */
+.cls-load-3d-wrap{
+  position:relative;padding:12px 8px 8px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(86,156,214,.15) 0%,transparent 70%);
+  border:1px solid rgba(86,156,214,.25);border-radius:8px;
+  margin-bottom:6px;overflow:hidden;
+  animation:cls3dIn .5s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes cls3dIn{
+  0%{opacity:0;transform:perspective(600px) rotateX(-30deg) scale(.9) translateY(-10px)}
+  100%{opacity:1;transform:perspective(600px) rotateX(0deg) scale(1) translateY(0)}
+}
+.cls-load-3d-title{
+  font-size:10px;font-weight:700;color:var(--blue);
+  letter-spacing:.06em;margin-bottom:8px;
+  display:flex;align-items:center;gap:5px;
+}
+.cls-load-orbit{
+  width:44px;height:44px;margin:0 auto 8px;
+  position:relative;
+}
+.cls-load-orbit-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:2px solid transparent;
+  border-top-color:rgba(86,156,214,.9);
+  border-right-color:rgba(188,140,255,.5);
+  animation:orbitSpin 1.2s linear infinite;
+  box-shadow:0 0 10px rgba(86,156,214,.4);
+}
+.cls-load-orbit-ring2{
+  position:absolute;inset:6px;border-radius:50%;
+  border:1.5px solid transparent;
+  border-bottom-color:rgba(78,201,176,.8);
+  border-left-color:rgba(86,156,214,.4);
+  animation:orbitSpin 0.8s linear infinite reverse;
+}
+.cls-load-cube{
+  position:absolute;inset:14px;
+  background:linear-gradient(135deg,rgba(86,156,214,.3),rgba(188,140,255,.2));
+  border:1px solid rgba(86,156,214,.5);
+  border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;
+  animation:cubePulse 1.2s ease infinite;
+  box-shadow:0 0 8px rgba(86,156,214,.3);
+}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes cubePulse{
+  0%,100%{box-shadow:0 0 6px rgba(86,156,214,.3);transform:scale(1)}
+  50%{box-shadow:0 0 14px rgba(86,156,214,.7);transform:scale(1.08)}
+}
+.cls-load-particle{
+  position:absolute;width:4px;height:4px;border-radius:50%;
+  background:var(--blue);pointer-events:none;
+  animation:particleFly 1.5s ease-out forwards;
+  opacity:0;
+}
+@keyframes particleFly{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--px),var(--py)) scale(0)}
+}
+.phase-row{
+  display:flex;align-items:center;gap:6px;font-size:10px;
+  padding:2.5px 0;color:var(--muted);
+  opacity:0;animation:phaseIn .35s ease forwards;
+  font-family:'JetBrains Mono',monospace;
+}
+.phase-row.done{color:var(--green)}
+.phase-row.active{color:var(--blue)}
+@keyframes phaseIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.phase-spin{
+  width:9px;height:9px;border-radius:50%;
+  border:1.5px solid var(--border);border-top-color:var(--blue);
+  animation:orbitSpin .5s linear infinite;flex-shrink:0;
+}
+.phase-check{color:var(--green);font-size:10px;flex-shrink:0}
+.meta-cls-block{
+  background:linear-gradient(135deg,rgba(248,81,73,.04),transparent);
+  border:1px solid rgba(248,81,73,.12);border-radius:5px;
+  margin-bottom:8px;overflow:hidden;
+  animation:cls3dIn .5s ease forwards;
+}
+.meta-cls-hdr{padding:4px 8px;background:rgba(248,81,73,.08);display:flex;align-items:center;gap:6px;justify-content:space-between}
+.meta-cls-tag{font-size:9px;background:rgba(248,81,73,.15);color:#f85149;border-radius:3px;padding:1px 5px;font-weight:700}
+  /* ══ ANIMATED EXPLAIN PANEL ══ */
+.ecard{position:relative;overflow:hidden}
+.ecard::before{
+  content:'';position:absolute;inset:0;opacity:0;
+  background:linear-gradient(135deg,rgba(188,140,255,.08),rgba(86,156,214,.05));
+  animation:ecardGlow .6s ease forwards;
+}
+@keyframes ecardGlow{to{opacity:1}}
+.ebadge{
+  position:relative;overflow:hidden;
+}
+.ebadge::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);
+  animation:badgeShim 1.8s ease .3s forwards;
+  transform:translateX(-100%);
+}
+@keyframes badgeShim{to{transform:translateX(200%)}}
+.etext-char{
+  display:inline;
+  animation:charIn .015s ease both;
+}
+@keyframes charIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.ep-anim-bar{
+  height:2px;width:0;border-radius:2px;
+  background:linear-gradient(90deg,var(--purple),var(--blue));
+  margin-top:6px;
+  animation:epBarGrow .8s cubic-bezier(.22,1,.36,1) .1s forwards;
+  box-shadow:0 0 8px rgba(188,140,255,.5);
+}
+@keyframes epBarGrow{to{width:100%}}
+.ep-icon-anim{
+  display:inline-block;
+  animation:epIconBounce .6s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes epIconBounce{
+  0%{transform:scale(0) rotate(-20deg);opacity:0}
+  100%{transform:scale(1) rotate(0);opacity:1}
+}
+.ewhy{
+  animation:ewhyIn .4s ease .35s both;
+}
+@keyframes ewhyIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* ── String Pool ── */
+.spool-section{margin-top:8px;border-top:1px dashed rgba(86,156,214,.3);padding-top:6px}
+.spool-title{font-size:9px;font-weight:700;color:#569cd6;letter-spacing:.06em;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.spool-item{background:rgba(86,156,214,.06);border:1px solid rgba(86,156,214,.15);border-radius:4px;padding:3px 7px;margin-bottom:3px;display:flex;align-items:center;gap:6px;font-size:10px;font-family:'JetBrains Mono',monospace;animation:mIn .25s ease}
+.spool-addr{color:#569cd6;min-width:55px;font-weight:700}.spool-val{color:#ce9178}.spool-refs{color:var(--muted);font-size:9px;margin-left:auto}
+/* ── Console Panel ── */
+.console-panel{height:130px;background:#0d0d0d;border-top:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.console-header{height:22px;background:#1a1a1a;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;padding:0 10px;flex-shrink:0}
+.console-title{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.console-output{flex:1;overflow:auto;padding:4px 10px;font-family:'JetBrains Mono',monospace;font-size:11px}
+.cout{line-height:1.6;display:flex;gap:8px;border-bottom:1px solid rgba(255,255,255,.03)}
+.cout-time{color:#444;min-width:55px;flex-shrink:0}.cout-text{color:#d4d4d4}
+.cout-text.out{color:#d4d4d4}.cout-text.err{color:#f85149}.cout-text.warn{color:#e3b341}
+.cout-text.jvm{color:#569cd6}.cout-text.success{color:#3fb950}.cout-text.sys{color:#4ec9b0}
+/* ── Syntax Error ── */
+.err-line{background:rgba(248,81,73,.08)!important;border-left:2px solid #f85149!important}
+.err-overlay {
+  position: absolute; left: 0; right: 0; height: 1.6em;
+  background-color: rgba(248, 81, 73, .1);
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><path d="M0 2.5 Q 1.5 0 3 1.5 T 6 1.5" fill="none" stroke="%23f85149" stroke-width="1"/></svg>');
+  background-repeat: repeat-x; background-position: bottom;
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Console resize handle ── */
+.console-resize{height:4px;background:var(--border);cursor:row-resize;transition:background .15s}
+.console-resize:hover{background:#569cd6}
+/* ── Debug highlight ── */
+.debug-line{background:rgba(227,179,65,.1)!important;border-left:2px solid #e3b341!important}
+
+/* ══ GARBAGE COLLECTOR ANIMATION ══ */
+#gc-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,.55);
+  backdrop-filter:blur(2px);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  animation:gcOverlayIn .5s ease forwards;
+}
+@keyframes gcOverlayIn{from{opacity:0}to{opacity:1}}
+.gc-stage{
+  width:420px;max-width:95vw;
+  background:linear-gradient(135deg,#0d1117,#161b22);
+  border:1px solid rgba(248,81,73,.3);
+  border-radius:14px;
+  padding:24px 20px 20px;
+  box-shadow:0 0 60px rgba(248,81,73,.2),0 20px 60px rgba(0,0,0,.6);
+  animation:gcStageIn .55s cubic-bezier(.34,1.56,.64,1) forwards;
+  position:relative;overflow:hidden;
+}
+@keyframes gcStageIn{
+  0%{opacity:0;transform:perspective(800px) rotateX(-20deg) scale(.85) translateY(30px)}
+  100%{opacity:1;transform:perspective(800px) rotateX(0deg) scale(1) translateY(0)}
+}
+.gc-stage::before{
+  content:'';
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(248,81,73,.1) 0%,transparent 65%);
+  pointer-events:none;
+}
+.gc-title{
+  font-size:13px;font-weight:700;
+  color:#f85149;letter-spacing:.06em;
+  text-align:center;margin-bottom:4px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.gc-subtitle{
+  font-size:10px;color:var(--muted);
+  text-align:center;margin-bottom:16px;
+}
+.gc-arena{
+  position:relative;height:100px;
+  background:rgba(0,0,0,.3);
+  border:1px solid rgba(248,81,73,.15);
+  border-radius:8px;
+  overflow:hidden;
+  margin-bottom:14px;
+}
+.gc-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(248,81,73,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(248,81,73,.04) 1px,transparent 1px);
+  background-size:20px 20px;
+}
+.gc-robot{
+  position:absolute;top:50%;width:38px;height:38px;
+  margin-top:-19px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;
+  filter:drop-shadow(0 0 8px rgba(248,81,73,.8));
+  transition:left 0s linear;
+  z-index:2;
+}
+.gc-robot-glow{
+  position:absolute;inset:-6px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(248,81,73,.35),transparent 70%);
+  animation:gcRobotPulse 0.7s ease infinite;
+}
+@keyframes gcRobotPulse{
+  0%,100%{transform:scale(1);opacity:.8}
+  50%{transform:scale(1.3);opacity:.4}
+}
+.gc-trail{
+  position:absolute;top:0;bottom:0;left:0;width:0;
+  background:linear-gradient(90deg,rgba(248,81,73,.12),rgba(248,81,73,.02));
+  transition:width 0s linear;
+  pointer-events:none;
+}
+.gc-heap-obj{
+  position:absolute;top:50%;transform:translateY(-50%);
+  background:linear-gradient(135deg,rgba(227,179,65,.15),rgba(227,179,65,.05));
+  border:1px solid rgba(227,179,65,.4);
+  border-radius:6px;
+  padding:3px 8px;
+  font-size:9px;font-weight:700;
+  color:#e3b341;
+  font-family:'JetBrains Mono',monospace;
+  white-space:nowrap;
+  transition:all .15s ease;
+  box-shadow:0 0 8px rgba(227,179,65,.2);
+}
+.gc-heap-obj.collected{
+  background:rgba(248,81,73,.12);
+  border-color:rgba(248,81,73,.3);
+  color:#f85149;
+  animation:gcCollect 0.7s cubic-bezier(.36,.07,.19,.97) forwards;
+}
+@keyframes gcCollect{
+  0%{transform:translateY(-50%) scale(1);opacity:1}
+  30%{transform:translateY(-50%) scale(1.15) rotate(-5deg);opacity:.9;
+      box-shadow:0 0 20px rgba(248,81,73,.7);}
+  60%{transform:translateY(-50%) scale(.7) rotate(8deg);opacity:.5}
+  100%{transform:translateY(-50%) scale(0) rotate(15deg);opacity:0}
+}
+.gc-particle{
+  position:absolute;pointer-events:none;
+  width:5px;height:5px;border-radius:50%;
+  animation:gcParticle 0.9s ease-out forwards;
+  opacity:0;
+}
+@keyframes gcParticle{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--gx),var(--gy)) scale(0)}
+}
+.gc-progress-bar{
+  height:5px;
+  background:rgba(255,255,255,.06);
+  border-radius:3px;
+  overflow:hidden;
+  margin-bottom:12px;
+}
+.gc-progress-fill{
+  height:100%;
+  width:0;
+  border-radius:3px;
+  background:linear-gradient(90deg,#f85149,#e3b341,#3fb950);
+  box-shadow:0 0 10px rgba(248,81,73,.5);
+  transition:width .35s ease;
+}
+.gc-log{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;
+  color:var(--muted);
+  min-height:28px;
+  line-height:1.6;
+  text-align:center;
+}
+.gc-log span{color:#f85149;font-weight:700}
+.gc-done-burst{
+  position:absolute;inset:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  font-size:48px;
+  opacity:0;
+  animation:gcBurst .8s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes gcBurst{
+  0%{opacity:0;transform:scale(.3)}
+  60%{opacity:1;transform:scale(1.2)}
+  100%{opacity:1;transform:scale(1)}
+}
+.gc-stats{
+  display:flex;gap:10px;justify-content:center;
+  margin-top:10px;
+}
+.gc-stat-box{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:6px;
+  padding:5px 12px;
+  text-align:center;
+}
+.gc-stat-num{
+  font-size:16px;font-weight:700;color:#3fb950;
+  display:block;
+  animation:gcStatCount .6s ease;
+}
+@keyframes gcStatCount{
+  from{transform:scale(0);opacity:0}
+  to{transform:scale(1);opacity:1}
+}
+.gc-stat-lbl{
+  font-size:8.5px;color:var(--muted);letter-spacing:.04em;
+}
+</style>
+</head>
+
+<body>
+  <!-- HEADER -->
+  <header>
+    <span style="font-size:17px">☕</span>
+    <h1>JRE Memory Visualizer Pro</h1>
+    <div class="toolbar-sep"></div>
+    <label style="font-size:10px;color:var(--muted)">Example:
+      <select id="ex-sel" class="hsel" style="max-width:155px">
+        <option value="0">1. Hello World + Primitives</option>
+        <option value="1">2. OOP – Inheritance</option>
+        <option value="2">3. OOP – Polymorphism</option>
+        <option value="3">4. OOP – Encapsulation</option>
+        <option value="4">5. Static Methods</option>
+        <option value="5">6. Arrays</option>
+        <option value="6">7. String Operations</option>
+        <option value="7">8. Constructor Chaining</option>
+        <option value="8">9. References & null</option>
+        <option value="9">10. Linked List</option>
+        <option value="10">11. Abstract / Vehicles</option>
+        <option value="11">12. Calculator</option>
+      </select>
+    </label>
+    <button class="hbtn" id="btn-load-ex" title="Load selected example">Load</button>
+    <div class="toolbar-sep"></div>
+    <button class="hbtn" id="btn-parse">⚡ Parse</button>
+    <button class="hbtn" id="btn-step" disabled>⏭ Step</button>
+    <button class="hbtn" id="btn-run" disabled>▶ Run</button>
+    <button class="hbtn" id="btn-reset">↺ Reset</button>
+    <div class="toolbar-sep"></div>
+    <label style="font-size:10px;color:var(--muted)">Speed:
+      <select id="speed-sel" class="hsel">
+        <option value="2200">Slow</option>
+        <option value="1000" selected>Normal</option>
+        <option value="400">Fast</option>
+        <option value="80">Ultra</option>
+      </select>
+    </label>
+    <span class="step-badge" id="step-badge">Step 0/0</span>
+  </header>
+  <div class="prog-bar">
+    <div class="prog-fill" id="prog-fill"></div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace" id="workspace">
+
+    <!-- LEFT: CODE PANEL -->
+    <div class="code-panel" id="code-panel">
+      <!-- Code Toolbar -->
+      <div class="code-toolbar">
+        <button class="ctbtn" id="ct-undo" title="Undo (Ctrl+Z)">↩ Undo</button>
+        <button class="ctbtn" id="ct-redo" title="Redo (Ctrl+Y)">↪ Redo</button>
+        <span class="ct-sep"></span>
+        <button class="ctbtn" id="ct-copy" title="Copy All">⎘ Copy</button>
+        <button class="ctbtn" id="ct-paste" title="Paste">⎙ Paste</button>
+        <button class="ctbtn" id="ct-clear" title="Clear editor">✕ Clear</button>
+        <span class="ct-sep"></span>
+        <button class="ctbtn" id="ct-format" title="Auto-indent">⊞ Format</button>
+        <span class="ct-sep"></span>
+        <button class="ctbtn file-upload-btn" title="Upload .java file">
+          📂 Upload .java
+          <input type="file" id="file-input" accept=".java,.txt">
+        </button>
+        <span class="ct-sep"></span>
+        <button class="ctbtn fullscreen-btn" id="ct-fs" title="Toggle fullscreen">⛶ Fullscreen</button>
+        <span style="margin-left:auto;font-size:9px;color:var(--muted)" id="editor-status">Ready</span>
+      </div>
+      <!-- Code Area -->
+      <div class="code-area" id="code-area">
+        <div class="gutter" id="gutter"></div>
+        <div class="editor-wrap" id="editor-wrap">
+          <div class="active-line-overlay" id="active-line-ov" style="display:none"></div>
+          <div id="error-overlays" style="position: absolute; inset: 0; pointer-events: none; z-index: 1;"></div>
+          <div id="code-highlight"></div>
+          <textarea id="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+            placeholder="// Paste or type your Java code here, or upload a .java file&#10;// Then click ⚡ Parse to begin visualization"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAG HANDLE -->
+    <div class="drag-handle" id="drag-handle"></div>
+
+    <!-- RIGHT: VIZ + EXPLAIN -->
+    <div style="flex:1;display:flex;overflow:hidden;min-width:0">
+
+      <!-- VIZ AREA -->
+      <div class="viz-area" id="viz-area">
+        <!-- TOP: METASPACE -->
+        <div class="viz-row" id="top-viz-row" style="height:38%; flex:none; border-bottom:1px solid var(--border)">
+          <div class="panel" id="pMeta" style="flex:1">
+            <div class="panel-title"><span class="pdot"></span>Metaspace · Static Variables &amp; Class Data</div>
+            <div class="panel-body" id="meta-body">
+              <div class="ph"><span>📦</span>Static variables appear here after class loading</div>
+            </div>
+          </div>
+        </div>
+        <div class="console-resize" id="viz-v-resize" style="height:4px; cursor:row-resize; background:var(--bg3)"></div>
+        <!-- BOTTOM: STACK + HEAP -->
+        <div class="viz-row" id="bottom-viz-row" style="flex:1; display:flex">
+          <div class="panel" id="pStack" style="width:40%; flex:none; border-right:1px solid var(--border)">
+            <div class="panel-title"><span class="pdot"></span>Call Stack · LIFO</div>
+            <div class="panel-body" id="stack-body">
+              <div class="ph"><span>📚</span>Stack frames appear here</div>
+            </div>
+          </div>
+          <div class="drag-handle" id="viz-h-resize" style="width:4px; cursor:col-resize; background:var(--bg3); transition:background .15s"></div>
+          <div class="panel" id="pHeap" style="flex:1; min-width:0">
+            <div class="panel-title"><span class="pdot"></span>Heap · Object Memory</div>
+            <div class="panel-body" id="heap-body">
+              <div class="ph"><span>🗄️</span>Objects appear here</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPLAIN PANEL -->
+      <div class="explain-panel" id="explain-panel">
+        <div class="ep-header">
+          <span>🧠</span> JVM Agent
+          <button class="voice-btn" id="voice-btn" title="Toggle voice narration">🔇 Voice Off</button>
+        </div>
+        <div class="ep-body" id="ep-body">
+          <div class="ep-placeholder"><span>🤖</span>Parse your code and step through — I will explain every JVM event
+            in plain English and narrate it aloud!</div>
+        </div>
+        <div class="ep-hist" id="ep-hist" style="display:none">
+          <div class="ep-hist-title">STEP HISTORY</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  
+  <!-- CONSOLE OUTPUT PANEL -->
+  <div class="console-resize" id="console-resize"></div>
+  <div class="console-panel" id="console-panel">
+    <div class="console-header">
+      <span class="console-title">Console Output</span>
+      <span style="margin-left:8px;font-size:9px;color:var(--muted)" id="console-status">No output</span>
+      <button style="margin-left:auto;padding:1px 7px;border-radius:3px;border:1px solid var(--border);cursor:pointer;font-size:9px;background:var(--bg3);color:var(--muted)" id="btn-clear-console">Clear</button>
+    </div>
+    <div class="console-output" id="console-output">
+      <div style="color:#555;font-size:10px;padding:4px 0">// Console output from System.out.println() appears here</div>
+    </div>
+  </div>
+<!-- BOTTOM STATUS BAR -->
+  <div class="bottom-bar">
+    <div class="bb-item"><span class="bb-dot" id="run-dot"></span><span id="status-text">Ready</span></div>
+    <div class="bb-item" style="margin-left:auto;color:#fff;font-size:10px" id="console-mini"></div>
+  </div>
+
+  <!-- SVG ARROWS -->
+  <svg id="svg-overlay" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-blue" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+        <path d="M0,0 L7,2.5 L0,5z" fill="#58a6ff" />
+      </marker>
+      <marker id="ah-green" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+        <path d="M0,0 L7,2.5 L0,5z" fill="#3fb950" />
+      </marker>
+      <marker id="ah-red" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+        <path d="M0,0 L7,2.5 L0,5z" fill="#f85149" />
+      </marker>
+    </defs>
+  </svg>
+  <div class="tooltip" id="tooltip"></div>
+  <script>
+    // ══════════════════════════════════════════════
+    // EXAMPLES (12 built-in Java programs)
+    // ══════════════════════════════════════════════
+    const EXAMPLES = [
+      `// Example 1: Hello World + Primitives
+class HelloWorld {
+    static String greeting = "Hello, JVM!";
+    static int year = 2024;
+    static void main() {
+        int x = 10;
+        int y = 20;
+        int sum = x + y;
+        String msg = greeting;
+        boolean flag = true;
+    }
+}`,
+      `// Example 2: OOP - Inheritance
+class Animal {
+    static int count = 0;
+    String name;
+    int age;
+    Animal(String name, int age) {
+        this.name = name;
+        this.age = age;
+        count = count + 1;
+    }
+}
+class Dog extends Animal {
+    String breed;
+    Dog(String name, int age, String breed) {
+        this.name = name;
+        this.age = age;
+        this.breed = breed;
+        count = count + 1;
+    }
+}
+class Main {
+    static void main() {
+        Animal a = new Animal("Cat", 3);
+        Dog d = new Dog("Rex", 5, "Labrador");
+        a = null;
+    }
+}`,
+      `// Example 3: OOP - Polymorphism
+class Shape {
+    static int total = 0;
+    String color;
+    Shape(String color) {
+        this.color = color;
+        total = total + 1;
+    }
+    double area() { return 0; }
+}
+class Circle extends Shape {
+    double radius;
+    Circle(String color, double radius) {
+        this.color = color;
+        this.radius = radius;
+        total = total + 1;
+    }
+}
+class Rectangle extends Shape {
+    double width;
+    double height;
+    Rectangle(String color, double width, double height) {
+        this.color = color;
+        this.width = width;
+        this.height = height;
+        total = total + 1;
+    }
+}
+class Main {
+    static void main() {
+        Shape s1 = new Circle("red", 5.0);
+        Shape s2 = new Rectangle("blue", 4.0, 6.0);
+        s1.area();
+        s2.area();
+        s2 = null;
+    }
+}`,
+      `// Example 4: OOP - Encapsulation (BankAccount)
+class BankAccount {
+    static int nextId = 1000;
+    int id;
+    String owner;
+    double balance;
+    BankAccount(String owner, double balance) {
+        this.id = nextId;
+        this.owner = owner;
+        this.balance = balance;
+        nextId = nextId + 1;
+    }
+    void deposit(double amount) { balance = balance + amount; }
+    void withdraw(double amount) { balance = balance - amount; }
+}
+class Main {
+    static void main() {
+        BankAccount acc1 = new BankAccount("Alice", 1000.0);
+        BankAccount acc2 = new BankAccount("Bob", 500.0);
+        acc1.deposit(500.0);
+        acc1.withdraw(200.0);
+        acc2.deposit(100.0);
+    }
+}`,
+      `// Example 5: Static Methods and Variables
+class Counter {
+    static int count = 0;
+    static int maxCount = 100;
+    static void increment() { count = count + 1; }
+    static void decrement() { count = count - 1; }
+    static void reset() { count = 0; }
+}
+class Main {
+    static void main() {
+        Counter.increment();
+        Counter.increment();
+        Counter.increment();
+        Counter.decrement();
+        Counter.reset();
+        Counter.increment();
+    }
+}`,
+      `// Example 6: Arrays
+class ArrayDemo {
+    static int arraySize = 5;
+    static void main() {
+        int[] nums = new int[5];
+        nums[0] = 10;
+        nums[1] = 20;
+        nums[2] = 30;
+        nums[3] = 40;
+        nums[4] = 50;
+        String[] names = new String[3];
+        names[0] = "Alice";
+        names[1] = "Bob";
+        names[2] = "Charlie";
+    }
+}`,
+      `// Example 7: String Operations
+class StringDemo {
+    static String lang = "Java";
+    static int version = 21;
+    static void main() {
+        String s1 = "Hello";
+        String s2 = "World";
+        String s3 = s1 + " " + s2;
+        String upper = s1.toUpperCase();
+        String lower = s2.toLowerCase();
+        int len = s3.length();
+        boolean eq = s1.equals(s2);
+    }
+}`,
+      `// Example 8: Constructor Chaining
+class Person {
+    static int total = 0;
+    String name;
+    int age;
+    String email;
+    Person(String name) {
+        this.name = name;
+        this.age = 0;
+        this.email = "none@example.com";
+        total = total + 1;
+    }
+    Person(String name, int age) {
+        this.name = name;
+        this.age = age;
+        this.email = "none@example.com";
+        total = total + 1;
+    }
+    Person(String name, int age, String email) {
+        this.name = name;
+        this.age = age;
+        this.email = email;
+        total = total + 1;
+    }
+}
+class Main {
+    static void main() {
+        Person p1 = new Person("Alice");
+        Person p2 = new Person("Bob", 25);
+        Person p3 = new Person("Carol", 30, "carol@mail.com");
+    }
+}`,
+      `// Example 9: Object References and null / GC
+class Node {
+    static int count = 0;
+    int value;
+    Node next;
+    Node(int value) {
+        this.value = value;
+        this.next = null;
+        count = count + 1;
+    }
+}
+class Main {
+    static void main() {
+        Node n1 = new Node(10);
+        Node n2 = new Node(20);
+        Node n3 = new Node(30);
+        n1.next = n2;
+        n2.next = n3;
+        n3 = null;
+        n2 = null;
+        n1 = null;
+    }
+}`,
+      `// Example 10: Manual Linked List
+class ListNode {
+    static int size = 0;
+    int data;
+    ListNode next;
+    ListNode(int data) {
+        this.data = data;
+        this.next = null;
+        size = size + 1;
+    }
+}
+class Main {
+    static void main() {
+        ListNode a = new ListNode(100);
+        ListNode b = new ListNode(200);
+        ListNode c = new ListNode(300);
+        ListNode d = new ListNode(400);
+        a.next = b;
+        b.next = c;
+        c.next = d;
+    }
+}`,
+      `// Example 11: Vehicle Hierarchy (Abstract Pattern)
+class Vehicle {
+    static int fleet = 0;
+    String type;
+    int speed;
+    int fuel;
+    Vehicle(String type, int speed, int fuel) {
+        this.type = type;
+        this.speed = speed;
+        this.fuel = fuel;
+        fleet = fleet + 1;
+    }
+    void accelerate() { speed = speed + 10; }
+    void refuel(int amount) { fuel = fuel + amount; }
+}
+class Car extends Vehicle {
+    int doors;
+    Car(String type, int speed, int fuel, int doors) {
+        this.type = type;
+        this.speed = speed;
+        this.fuel = fuel;
+        this.doors = doors;
+        fleet = fleet + 1;
+    }
+}
+class Main {
+    static void main() {
+        Car c1 = new Car("Sedan", 60, 50, 4);
+        Car c2 = new Car("SUV", 80, 70, 4);
+        c1.accelerate();
+        c1.refuel(30);
+        c2.accelerate();
+    }
+}`,
+      `// Example 12: Calculator with Operations
+class Calculator {
+    static int totalOps = 0;
+    double result;
+    String history;
+    Calculator() {
+        this.result = 0.0;
+        this.history = "start";
+        totalOps = totalOps + 1;
+    }
+    void add(double a, double b) {
+        result = a + b;
+        totalOps = totalOps + 1;
+    }
+    void multiply(double a, double b) {
+        result = a * b;
+        totalOps = totalOps + 1;
+    }
+    void reset() { result = 0.0; }
+}
+class Main {
+    static void main() {
+        Calculator calc = new Calculator();
+        calc.add(10.0, 25.0);
+        calc.multiply(3.0, 7.0);
+        calc.reset();
+        calc.add(100.0, 200.0);
+    }
+}`
+    ];
+
+    // ══════════════════════════════════════════════
+    // EXPLANATION ENGINE + VOICE
+    // ══════════════════════════════════════════════
+    let voiceEnabled = false, voiceSpeaking = false;
+    const voiceBtn = document.getElementById('voice-btn');
+
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, '').replace(/&\w+;/g, ' '));
+      u.lang = 'en-US'; u.rate = 0.88; u.pitch = 1.05; u.volume = 1;
+      const voices = speechSynthesis.getVoices();
+      const eng = voices.find(v => v.lang.startsWith('en') && v.name.includes('Google')) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+      if (eng) u.voice = eng;
+      u.onstart = () => { voiceSpeaking = true; voiceBtn.classList.add('speaking'); voiceBtn.textContent = '🔊 Speaking...' };
+      u.onend = () => { voiceSpeaking = false; voiceBtn.classList.remove('speaking'); voiceBtn.textContent = '🔊 Voice On' };
+      speechSynthesis.speak(u);
+    }
+
+    voiceBtn.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      if (!voiceEnabled) { speechSynthesis.cancel(); voiceBtn.classList.remove('speaking'); voiceBtn.textContent = '🔇 Voice Off'; }
+      else { voiceBtn.textContent = '🔊 Voice On'; }
+    });
+
+    const EXPLAIN = {
+      class_load: (d) => ({
+        badge: 'b-jvm', bl: 'JVM Class Loader',
+        text: `The JVM <strong>Class Loader</strong> finds the <code>${d.cls}</code> class file, verifies the bytecode for safety, and loads it into <strong>Metaspace</strong>. Static fields get default values (0, null, false).`,
+        why: `Classes are loaded lazily — only when first needed. This is part of Java's runtime linking that enables modularity.`,
+        voice: `The JVM Class Loader is loading the class ${d.cls} into Metaspace. It verifies the bytecode and prepares static fields with default values.`
+      }),
+      static_init: (d) => ({
+        badge: 'b-mem', bl: 'Metaspace Write',
+        text: `Static variable <strong>${d.cls}.${d.name}</strong> is initialized to <em>${d.value}</em>. Stored in <strong>Metaspace</strong> — off-heap memory shared by all instances.`,
+        why: `Static variables belong to the class, not any object. They exist for the entire lifetime of the class in memory.`,
+        voice: `Static variable ${d.cls} dot ${d.name} is set to ${d.value}. This lives in Metaspace, shared across all instances of the class.`
+      }),
+      enter_main: (d) => ({
+        badge: 'b-stk', bl: 'Entry Point',
+        text: `JVM calls <strong>main()</strong> — the program entry point. A new <strong>stack frame</strong> is pushed onto the Call Stack to hold main's local variables.`,
+        why: `Every method call creates a new frame on the call stack. The JVM uses LIFO order — last in, first out.`,
+        voice: `The JVM calls main, the program entry point. A new stack frame is pushed onto the call stack.`
+      }),
+      new_object: (d) => ({
+        badge: 'b-mem', bl: 'Heap Allocation',
+        text: `<code>new ${d.cls}()</code> → JVM allocates memory on the <strong>Heap</strong> for object <em>@${d.id}</em>. The reference address is stored in variable <strong>${d.varName}</strong> on the stack.`,
+        why: `Objects always live on the Heap. The stack only holds references (memory addresses). This is why Java passes objects "by reference".`,
+        voice: `new ${d.cls} creates a new object on the heap with id ${d.id}. The reference is stored in the variable ${d.varName} on the stack.`
+      }),
+      constructor_call: (d) => ({
+        badge: 'b-stk', bl: 'Constructor Frame',
+        text: `Constructor <strong>${d.cls}(${d.args.join(', ')})</strong> runs. A new frame is pushed with parameters as locals. <em>this</em> points to the heap object being initialized.`,
+        why: `A constructor is a special method. 'this' refers to the newly created heap object. When the constructor returns, its frame is popped.`,
+        voice: `Constructor of ${d.cls} is called with arguments ${d.args.join(' and ')}. A new stack frame is pushed. The keyword this points to the new heap object.`
+      }),
+      frame_pop: (d) => ({
+        badge: 'b-stk', bl: 'Frame Popped',
+        text: `Method <strong>${d.method}()</strong> returns. Its frame is <strong>popped</strong> from the Call Stack. All local variables are immediately destroyed.`,
+        why: `Stack memory is automatically managed. When a method exits, its entire frame is reclaimed in O(1) time.`,
+        voice: `Method ${d.method} has returned. Its stack frame is popped. All local variables in this frame are immediately destroyed.`
+      }),
+      null_assign: (d) => ({
+        badge: 'b-gc', bl: 'GC Candidate',
+        text: `<code>${d.varName} = null</code> removes the reference to <em>${d.oldRef || 'heap object'}</em>. If no other references exist, the GC can reclaim that heap memory.`,
+        why: `Java uses a tracing Garbage Collector. Objects unreachable from any root (stack/static) become eligible for collection.`,
+        voice: `${d.varName} is set to null. The heap object it was pointing to may now be garbage collected if no other references exist.`
+      }),
+      method_call: (d) => ({
+        badge: 'b-stk', bl: 'Method Dispatch',
+        text: `<code>${d.obj}.${d.method}()</code> → JVM uses <strong>dynamic dispatch</strong> to resolve the method on object <em>${d.ref || '@?'}</em>. New frame pushed with <em>this</em> as the receiver.`,
+        why: `Dynamic dispatch enables polymorphism. The JVM looks up the correct method implementation using the object's actual runtime type.`,
+        voice: `${d.obj} dot ${d.method} is called. The JVM dispatches this method dynamically. A new stack frame is pushed with this pointing to the object.`
+      }),
+      array_create: (d) => ({
+        badge: 'b-arr', bl: 'Array on Heap',
+        text: `<code>new ${d.type}[${d.size}]</code> allocates a contiguous block on the <strong>Heap</strong>. All ${d.size} elements initialized to default (0 or null). Reference stored in <strong>${d.varName}</strong>.`,
+        why: `Arrays are objects in Java — they always live on the heap. Each element is accessed in O(1) time via index arithmetic.`,
+        voice: `An array of ${d.type} with ${d.size} elements is created on the heap. All elements start at their default values. The reference is stored in ${d.varName}.`
+      }),
+      array_set: (d) => ({
+        badge: 'b-arr', bl: 'Array Element Write',
+        text: `<code>${d.varName}[${d.index}] = ${d.value}</code> — writes <em>${d.value}</em> to index ${d.index} of the array object on the heap.`,
+        why: `Array access is bounds-checked at runtime. Out-of-bounds access throws ArrayIndexOutOfBoundsException.`,
+        voice: `Array element ${d.varName} at index ${d.index} is set to ${d.value}. This writes directly into the heap array object.`
+      }),
+      static_call: (d) => ({
+        badge: 'b-jvm', bl: 'Static Method Call',
+        text: `<code>${d.cls}.${d.method}()</code> — static method call. No object needed. JVM calls it directly on the class. A frame is pushed for <strong>${d.method}</strong>.`,
+        why: `Static methods belong to the class, not instances. They have no 'this' reference and cannot access instance fields.`,
+        voice: `Static method ${d.cls} dot ${d.method} is called. No object is needed. The JVM invokes it directly on the class.`
+      }),
+      var_assign: (d) => ({
+        badge: 'b-stk', bl: 'Local Variable',
+        text: `Local variable <strong>${d.name}</strong> is assigned <em>${d.value}</em> in the current stack frame. Primitive values are stored <strong>directly</strong> on the stack.`,
+        why: `Primitives (int, double, boolean) live on the stack — no heap allocation. This makes them very fast to access.`,
+        voice: `Local variable ${d.name} is assigned the value ${d.value}. Primitive values are stored directly on the stack — no heap needed.`
+      }),
+      field_set: (d) => ({
+        badge: 'b-mem', bl: 'Field Assignment',
+        text: `Field <strong>${d.field}</strong> on heap object <em>@${d.id}</em> is updated to <em>${d.value}</em>. This modifies the object <strong>directly on the heap</strong>.`,
+        why: `Instance fields live inside the object on the heap. Assigning a reference field creates a heap-to-heap relationship.`,
+        voice: `The field ${d.field} on heap object ${d.id} is updated to ${d.value}. This modifies the object directly in heap memory.`
+      }),
+      complete: () => ({
+        badge: 'b-jvm', bl: 'Execution Complete',
+        text: `<strong>main() returned.</strong> JVM begins shutdown: non-daemon threads stop, shutdown hooks run, Garbage Collector does a final sweep, and all heap memory is released.`,
+        why: `The JVM lifecycle ends when main() returns. All heap objects become unreachable and eligible for GC.`,
+        voice: `Execution is complete. The JVM is shutting down. All threads stop, the garbage collector runs a final sweep, and memory is released.`
+      })
+    };
+    function getExpl(type, data) { const f = EXPLAIN[type]; if (!f) return { badge: 'b-jvm', bl: 'JVM Event', text: `Processing: ${type}`, why: '', voice: '' }; return f(data || {}); }
+  </script>
+  <script>
+    // ══════════════════════════════════════════════
+    // STATE & ELEMENTS
+    // ══════════════════════════════════════════════
+    let steps = [], currentStep = 0, running = false, stepRunning = false;
+    let heap = {}, stack = [], statics = {}, nextId = 1, arrows = [], codeLines = [], parsedCls = {};
+    const $ = id => document.getElementById(id);
+    const metaEl = $('meta-body'), stackEl = $('stack-body'), heapEl = $('heap-body');
+    const epBodyEl = $('ep-body'), epHistEl = $('ep-hist');
+    const svgEl = $('svg-overlay'), progFill = $('prog-fill'), stepBadge = $('step-badge');
+    const statusEl = $('status-text'), consoleMini = $('console-mini'), runDot = $('run-dot');
+    const btnParse = $('btn-parse'), btnStep = $('btn-step'), btnRun = $('btn-run'), btnReset = $('btn-reset');
+    const ta = $('code-textarea'), hl = $('code-highlight'), gutter = $('gutter');
+    const activeLineOv = $('active-line-ov');
+    const delay = ms => new Promise(r => setTimeout(r, ms));
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    // ══════════════════════════════════════════════
+    // CODE EDITOR — textarea + overlay highlighting
+    // ══════════════════════════════════════════════
+    const KW = new Set(['class', 'public', 'private', 'protected', 'static', 'void', 'new', 'return', 'null', 'int', 'String', 'boolean', 'double', 'float', 'long', 'char', 'short', 'byte', 'if', 'else', 'while', 'for', 'do', 'try', 'catch', 'finally', 'throw', 'throws', 'extends', 'implements', 'this', 'super', 'abstract', 'interface', 'enum', 'final', 'import', 'package', 'switch', 'case', 'break', 'continue', 'true', 'false', 'instanceof']);
+    const TYPES = new Set(['int', 'String', 'boolean', 'double', 'float', 'long', 'char', 'short', 'byte', 'void']);
+    const CLSNAMES = new Set();
+
+    function syntaxHL(src) {
+      let out = '', i = 0;
+      while (i < src.length) {
+        // newline
+        if (src[i] === '\n') { out += '\n'; i++; continue; }
+        // block comment
+        if (src[i] === '/' && src[i + 1] === '*') { let j = i + 2; while (j < src.length && !(src[j] === '*' && src[j + 1] === '/')) j++; j += 2; out += `<span class="cm">${esc(src.slice(i, j))}</span>`; i = j; continue; }
+        // line comment
+        if (src[i] === '/' && src[i + 1] === '/') { let j = i; while (j < src.length && src[j] !== '\n') j++; out += `<span class="cm">${esc(src.slice(i, j))}</span>`; i = j; continue; }
+        // string
+        if (src[i] === '"') { let j = i + 1; while (j < src.length && src[j] !== '"' && src[j] !== '\n') { if (src[j] === '\\') j++; j++; } j++; out += `<span class="str">${esc(src.slice(i, j))}</span>`; i = j; continue; }
+        // char
+        if (src[i] === "'") { let j = i + 1; while (j < src.length && src[j] !== "'" && src[j] !== '\n') { if (src[j] === '\\') j++; j++; } j++; out += `<span class="str">${esc(src.slice(i, j))}</span>`; i = j; continue; }
+        // number
+        if (/\d/.test(src[i]) || (src[i] === '.' && /\d/.test(src[i + 1] || ''))) { let j = i; while (j < src.length && /[\d.fFdDlL]/.test(src[j])) j++; out += `<span class="num">${src.slice(i, j)}</span>`; i = j; continue; }
+        // word
+        if (/[a-zA-Z_$]/.test(src[i])) {
+          let j = i; while (j < src.length && /[\w$]/.test(src[j])) j++;
+          const w = src.slice(i, j);
+          const nextNonSpace = src.slice(j).match(/^\s*\(/);
+          if (KW.has(w)) out += `<span class="kw">${w}</span>`;
+          else if (CLSNAMES.has(w) || /^[A-Z]/.test(w)) out += `<span class="cls-name">${w}</span>`;
+          else if (nextNonSpace) out += `<span class="mth-name">${w}</span>`;
+          else out += w;
+          i = j; continue;
+        }
+        out += esc(src[i]); i++;
+      }
+      return out;
+    }
+
+    function updateHighlight() {
+      const src = ta.value;
+      hl.innerHTML = syntaxHL(src) + '\n';
+      const overlayContainer = document.getElementById('error-overlays');
+      if (overlayContainer) overlayContainer.innerHTML = ''; // clear squiggly errors on type
+      updateGutter();
+      syncScroll();
+    }
+
+    function updateGutter() {
+      const lines = ta.value.split('\n');
+      gutter.innerHTML = lines.map((_, i) => `<span class="gutter-line">${i + 1}</span>`).join('');
+    }
+
+    function syncScroll() {
+      hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft;
+      gutter.scrollTop = ta.scrollTop;
+    }
+
+    ta.addEventListener('input', updateHighlight);
+    ta.addEventListener('scroll', syncScroll);
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart, en = ta.selectionEnd; ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en); ta.selectionStart = ta.selectionEnd = s + 4; updateHighlight(); }
+    });
+
+    // Undo/Redo using browser built-in (native on textarea)
+    $('ct-undo').addEventListener('click', () => { document.execCommand('undo'); updateHighlight(); });
+    $('ct-redo').addEventListener('click', () => { document.execCommand('redo'); updateHighlight(); });
+    $('ct-copy').addEventListener('click', () => { navigator.clipboard.writeText(ta.value).then(() => setStatus('Copied!')); });
+    $('ct-paste').addEventListener('click', async () => { try { const t = await navigator.clipboard.readText(); const s = ta.selectionStart; ta.value = ta.value.slice(0, s) + t + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + t.length; updateHighlight(); setStatus('Pasted'); } catch (e) { setStatus('Paste failed - use Ctrl+V'); } });
+    // ct-clear handled by comprehensive clear below
+    $('ct-format').addEventListener('click', () => {
+      const lines = ta.value.split('\n'); let ind = 0, out = [];
+      lines.forEach(ln => { const t = ln.trim(); if (!t) { out.push(''); return; } const cc = (t.match(/\{/g) || []).length - (t.match(/\}/g) || []).length; if (t.startsWith('}')) ind = Math.max(0, ind - 1); out.push('    '.repeat(ind) + t); ind = Math.max(0, ind + cc); });
+      ta.value = out.join('\n'); updateHighlight(); setStatus('Formatted');
+    });
+    $('file-input').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = ev => { ta.value = ev.target.result; updateHighlight(); setStatus(`Loaded: ${f.name}`); e.target.value = ''; };
+      reader.readAsText(f);
+    });
+    $('ct-fs').addEventListener('click', () => {
+      const cp = $('code-panel');
+      cp.classList.toggle('fullscreen');
+      $('ct-fs').textContent = cp.classList.contains('fullscreen') ? '⛶ Exit Full' : '⛶ Fullscreen';
+    });
+    $('btn-load-ex').addEventListener('click', () => { ta.value = EXAMPLES[parseInt($('ex-sel').value)]; updateHighlight(); setStatus('Example loaded'); });
+    function setStatus(msg) { $('editor-status').textContent = msg; setTimeout(() => $('editor-status').textContent = 'Ready', 2500); }
+
+    // Active line highlight while stepping
+    function highlightActiveLine(lineIdx) {
+      if (lineIdx < 0) { activeLineOv.style.display = 'none'; return; }
+      const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20.8;
+      activeLineOv.style.display = 'block';
+      activeLineOv.style.top = (8 + lineIdx * lh) + 'px';
+      activeLineOv.style.height = lh + 'px';
+      activeLineOv.style.backgroundColor = 'rgba(86, 156, 214, .08)';
+      activeLineOv.style.borderLeftColor = '#569cd6';
+      // scroll to line
+      const scrollTo = lineIdx * lh - ta.clientHeight / 2;
+      ta.scrollTop = Math.max(0, scrollTo);
+      syncScroll();
+    }
+
+    // ══════════════════════════════════════════════
+    // RESIZE DRAG HANDLE
+    // ══════════════════════════════════════════════
+    const dragHandle = $('drag-handle'), codePanel = $('code-panel'), workspace = $('workspace');
+    let isDragging = false, startX = 0, startW = 0;
+    dragHandle.addEventListener('mousedown', e => { isDragging = true; startX = e.clientX; startW = codePanel.offsetWidth; dragHandle.classList.add('dragging'); e.preventDefault(); });
+    document.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      const newW = Math.max(280, Math.min(startW + (e.clientX - startX), workspace.offsetWidth - 300));
+      codePanel.style.width = newW + 'px';
+      if (arrows.length) setTimeout(redrawArrows, 30);
+    });
+    document.addEventListener('mouseup', () => { isDragging = false; dragHandle.classList.remove('dragging'); });
+
+    // Resizable Viz Panels
+    const vizVResize = $('viz-v-resize'), topVizRow = $('top-viz-row'), vizArea = $('viz-area');
+    let vDragging = false, startY = 0, startTopH = 0;
+    vizVResize.addEventListener('mousedown', e => { vDragging = true; startY = e.clientY; startTopH = topVizRow.offsetHeight; vizVResize.style.background = '#569cd6'; e.preventDefault(); });
+    // ══════════════════════════════════════════════
+    // EXPLANATION PANEL with animations
+    // ══════════════════════════════════════════════
+    function typewriterHTML(text, container, baseDelay) {
+      // Strip HTML tags to get plain chars, then re-inject spans char-by-char
+      // Simplified: just animate opacity with staggered CSS delay per word
+      const words = text.split(' ');
+      container.innerHTML = words.map((w, i) =>
+        '<span class="etext-char" style="animation-delay:' + (baseDelay + i * 0.04).toFixed(2) + 's">' + w + ' </span>'
+      ).join('');
+    }
+
+    function showExplain(type, data, stepNum) {
+      const e = getExpl(type, data);
+      const iconMap = {
+        'b-jvm':'⚙️','b-mem':'🧠','b-stk':'📚','b-gc':'♻️','b-oop':'🔷','b-arr':'📐'
+      };
+      const icon = iconMap[e.badge] || '⚡';
+      const whyHTML = e.why
+        ? '<div class="ewhy">💡 <b>Why?</b> ' + e.why + '</div>'
+        : '';
+      epBodyEl.innerHTML =
+        '<div class="ecard">' +
+          '<span class="ebadge ' + e.badge + '"><span class="ep-icon-anim">' + icon + '</span> ' + e.bl + '</span>' +
+          '<div class="ep-anim-bar"></div>' +
+          '<div class="etext" id="ep-anim-text"></div>' +
+          whyHTML +
+        '</div>';
+      // Typewriter on the text
+      const textEl = epBodyEl.querySelector('#ep-anim-text');
+      if (textEl) typewriterHTML(e.text.replace(/<[^>]+>/g, ''), textEl, 0.0);
+      epHistEl.style.display = 'block';
+      const hi = document.createElement('div'); hi.className = 'hi';
+      hi.textContent = stepNum + '. ' + type.replace(/_/g, ' ');
+      epHistEl.appendChild(hi); epHistEl.scrollTop = epHistEl.scrollHeight;
+      if (e.voice) speak(e.voice);
+    }
+    document.addEventListener('mousemove', e => {
+      if (!vDragging) return;
+      const newH = Math.max(50, Math.min(startTopH + (e.clientY - startY), vizArea.offsetHeight - 100));
+      topVizRow.style.height = newH + 'px';
+      if (arrows.length) setTimeout(redrawArrows, 30);
+    });
+    document.addEventListener('mouseup', () => { vDragging = false; vizVResize.style.background = 'var(--bg3)'; });
+
+    const vizHResize = $('viz-h-resize'), pStack = $('pStack'), bottomVizRow = $('bottom-viz-row');
+    let hDragging = false, startHX = 0, startStackW = 0;
+    vizHResize.addEventListener('mousedown', e => { hDragging = true; startHX = e.clientX; startStackW = pStack.offsetWidth; vizHResize.style.background = '#569cd6'; e.preventDefault(); });
+    document.addEventListener('mousemove', e => {
+      if (!hDragging) return;
+      const newW = Math.max(100, Math.min(startStackW + (e.clientX - startHX), bottomVizRow.offsetWidth - 150));
+      pStack.style.width = newW + 'px';
+      if (arrows.length) setTimeout(redrawArrows, 30);
+    });
+    document.addEventListener('mouseup', () => { hDragging = false; vizHResize.style.background = 'var(--bg3)'; });
+
+
+
+    // ══════════════════════════════════════════════
+    // ARROWS
+    // ══════════════════════════════════════════════
+    function getCenter(id) {
+      const el = document.getElementById(id); if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    function drawArrow(fid, tid, color, id) {
+      const f = getCenter(fid), t = getCenter(tid); if (!f || !t) return;
+      const dx = t.x - f.x, dy = t.y - f.y, len = Math.hypot(dx, dy) * 1.35;
+      const cx1 = f.x + dx * .45, cy1 = f.y + dy * .05, cx2 = t.x - dx * .2, cy2 = t.y - dy * .05;
+      const clrs = { blue: '#58a6ff', green: '#3fb950', red: '#f85149' };
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', `M${f.x},${f.y} C${cx1},${cy1} ${cx2},${cy2} ${t.x},${t.y}`);
+      p.setAttribute('stroke', clrs[color] || clrs.blue); p.setAttribute('stroke-width', '1.8');
+      p.setAttribute('fill', 'none'); p.setAttribute('marker-end', `url(#ah-${color})`);
+      p.setAttribute('stroke-dasharray', len); p.setAttribute('stroke-dashoffset', len);
+      p.style.animation = 'dashAnim .55s ease forwards';
+      p.style.filter = `drop-shadow(0 0 3px ${clrs[color] || clrs.blue})`;
+      if (id) p.dataset.arrowId = id;
+      svgEl.appendChild(p); arrows.push({ fid, tid, color, id: id || Date.now(), el: p });
+    }
+    function removeArrowsFrom(prefix) { arrows = arrows.filter(a => { if (a.fid.startsWith(prefix)) { a.el.remove(); return false; } return true; }); }
+    function clearAllArrows() { arrows.forEach(a => a.el.remove()); arrows = []; }
+    function redrawArrows() { const s = arrows.map(a => ({ fid: a.fid, tid: a.tid, color: a.color, id: a.id })); clearAllArrows(); s.forEach(a => drawArrow(a.fid, a.tid, a.color, a.id)); }
+    window.addEventListener('resize', () => { if (arrows.length) setTimeout(redrawArrows, 100); });
+
+    // ══════════════════════════════════════════════
+    // RENDER
+    // ══════════════════════════════════════════════
+    function renderMeta() {
+      const by = {};
+      for (const [k, v] of Object.entries(statics)) { const [cls, ...r] = k.split('.'); if (!by[cls]) by[cls] = []; by[cls].push({ n: r.join('.'), v }); }
+      metaEl.innerHTML = Object.entries(by).map(([cls, items]) => `<div class="mc"><div class="mc-cls">class ${cls}</div>${items.map(({ n, v }) => `<div class="mi" id="m-${cls}-${n}"><span class="mkey">${n}</span><span style="color:var(--muted)">&nbsp;=&nbsp;</span><span class="mval">${esc(v)}</span></div>`).join('')}</div>`).join('') || '<div class="ph"><span>📦</span>No static variables</div>';
+    }
+    function renderStack() {
+      if (!stack.length) { stackEl.innerHTML = '<div class="ph"><span>📚</span>Call stack is empty</div>'; return; }
+      stackEl.innerHTML = [...stack].reverse().map((frame, ri) => {
+        const i = stack.length - 1 - ri, isTop = ri === 0;
+        const vars = Object.entries(frame.vars).map(([k, v]) => {
+          const isRef = typeof v === 'string' && v.startsWith('@'); const isNull = v === 'null';
+          return `<div class="vr"><span class="vname" id="v-${i}-${k}">${k}</span><span class="vval ${isRef ? 'ref' : isNull ? 'nul' : ''}">${esc(v)}</span></div>`;
+        }).join('');
+        return `<div class="sf ${isTop ? 'active-frame' : ''}" id="fr-${i}"><div class="sf-head"><span>${esc(frame.method)}()</span><span class="sf-tag">frame[${i}]${isTop ? ' TOP' : ''}</span></div><div class="sf-body">${vars || '<span style="color:var(--muted);font-size:9px">empty</span>'}</div></div>`;
+      }).join('');
+    }
+    function renderHeap() {
+      if (!Object.keys(heap).length) { heapEl.innerHTML = '<div class="ph"><span>🗄️</span>Heap is empty</div>'; return; }
+      heapEl.innerHTML = Object.entries(heap).map(([id, obj]) => {
+        let fhtml = '';
+        if (Array.isArray(obj.elems)) { fhtml = obj.elems.map((v, i) => `<div class="fr"><span class="fname" id="f-${id}-${i}">[${i}]</span><span class="fval">${esc(v)}</span></div>`).join(''); }
+        else { fhtml = Object.entries(obj.fields || {}).map(([k, v]) => { const isRef = typeof v === 'string' && v.startsWith('@'); const isNull = v === 'null'; return `<div class="fr"><span class="fname" id="f-${id}-${k}">${k}</span><span class="fval ${isRef ? 'ref' : isNull ? 'nul' : ''}">${esc(v)}</span></div>`; }).join(''); }
+        return `<div class="ho" id="o-${id}"><div class="ho-head"><span class="ho-id">@${id}</span><span class="ho-cls">${esc(obj.className)}</span></div><div class="ho-body">${fhtml}</div></div>`;
+      }).join('');
+    }
+    function renderAll() { renderMeta(); renderStack(); renderHeap(); setTimeout(redrawArrows, 70); }
+    function logMini(msg) { consoleMini.textContent = msg; consoleMini.title = msg; }
+  </script>
+  <script>
+    // ══════════════════════════════════════════════
+    // ROBUST JAVA PARSER
+    // handles any valid subset of Java
+    // ══════════════════════════════════════════════
+    function parseJava(src) {
+      const lines = src.split('\n');
+      codeLines = lines; CLSNAMES.clear();
+      const stepList = [], classes = {};
+      let curCls = null, braceDepth = 0;
+
+      function add(type, data, line) { stepList.push({ type, data, line }); }
+
+      // ── Pass 1: collect structure ──
+      lines.forEach((raw, idx) => {
+        const ln = raw.trim();
+        if (!ln || ln.startsWith('//')) return;
+        // class declaration
+        const cm = ln.match(/^(?:public\s+)?(?:abstract\s+)?class\s+(\w+)/);
+        if (cm) { curCls = cm[1]; CLSNAMES.add(curCls); classes[curCls] = { fields: [], statics: [], ctors: {}, methods: {}, methodLines: {} }; return; }
+        if (!curCls) return;
+        // static field: static TYPE name = val;
+        const sf = ln.match(/^(?:public\s+|private\s+|protected\s+)?static\s+(\w+(?:\[\])?)\s+(\w+)\s*=\s*(.+?)\s*;/);
+        if (sf && !ln.includes('(')) { classes[curCls].statics.push({ type: sf[1], name: sf[2], value: sf[3].replace(/["']/g, '').trim(), line: idx }); return; }
+        // instance field: TYPE name; or TYPE name = val;
+        const ff = ln.match(/^(?:public\s+|private\s+|protected\s+)?(\w+(?:\[\])?)\s+(\w+)(?:\s*=\s*[^;]+)?\s*;$/);
+        if (ff && !ff[1].match(/^(if|for|while|return|static|class)$/) && !ln.includes('('))
+          classes[curCls].fields.push({ type: ff[1], name: ff[2] });
+        // constructor: ClassName(params){
+        const ctm = ln.match(/^(?:public\s+|private\s+)?(\w+)\s*\(([^)]*)\)\s*\{?/);
+        if (ctm && ctm[1] === curCls && !ln.includes('void ') && !ln.includes('static ')) {
+          classes[curCls].ctors[curCls] = { params: ctm[2].split(',').map(p => p.trim()).filter(Boolean), bodyStart: idx };
+        }
+        // method: [modifier] returnType name(params){
+        const mm = ln.match(/^(?:public\s+|private\s+|protected\s+|static\s+)*(\w+)\s+(\w+)\s*\(([^)]*)\)\s*\{?/);
+        if (mm && mm[2] !== curCls && !ln.match(/^class /)) {
+          classes[curCls].methods[mm[2]] = { returnType: mm[1], params: mm[3].split(',').map(p => p.trim()).filter(Boolean), bodyStart: idx };
+          classes[curCls].methodLines[mm[2]] = idx;
+        }
+      });
+
+      // ── Pass 2: generate execution steps ──
+      // Class loading
+      for (const cls of Object.keys(classes)) {
+        add('class_load', { cls }, 0);
+        classes[cls].statics.forEach(sv => {
+          let val = sv.value;
+          if (!isNaN(val) && val !== '') val = Number(val);
+          add('static_init', { cls, name: sv.name, value: val }, sv.line);
+        });
+      }
+
+      // Find main
+      let inMain = false;
+      add('enter_main', {}, 0);
+
+      // ── Walk all non-class-structure lines ──
+      lines.forEach((raw, idx) => {
+        const ln = raw.trim();
+        if (!ln || ln.startsWith('//') || ln.startsWith('*') || ln.startsWith('/*')) return;
+        // Skip class/method/constructor headers & braces
+        if (ln.match(/^(?:public\s+)?(?:abstract\s+)?class\s+/)) return;
+        if (ln === '{' || ln === '}' || ln === '};') return;
+
+        // ── new Type[N] (array) ──
+        const arrM = ln.match(/^(?:\w+\s+)?(\w+(?:\[\])?)\s+(\w+)\s*=\s*new\s+(\w+)\s*\[(\d+)\]\s*;/);
+        if (arrM) {
+          add('push_main', {}, idx);
+          add('array_create', { varName: arrM[2], type: arrM[3], size: parseInt(arrM[4]) }, idx);
+          return;
+        }
+        // ── arr[i] = val ──
+        const arrS = ln.match(/^(\w+)\[(\d+)\]\s*=\s*(.+?)\s*;/);
+        if (arrS) { add('array_set', { varName: arrS[1], index: parseInt(arrS[2]), value: arrS[3].replace(/["']/g, '').trim() }, idx); return; }
+        // ── Type var = new Class(args) ──
+        const newM = ln.match(/^(?:\w+\s+)?(\w+)\s+(\w+)\s*=\s*new\s+(\w+)\s*\(([^)]*)\)\s*;/);
+        if (newM) {
+          add('push_main', {}, idx);
+          const args = newM[4].split(',').map(a => a.trim().replace(/^["']|["']$/g, '').trim()).filter(Boolean);
+          add('new_object', { varName: newM[2], cls: newM[3], args, type: newM[1] }, idx);
+          add('constructor_call', { cls: newM[3], args, varName: newM[2] }, idx);
+          return;
+        }
+        // ── Type var = primitive/string ──
+        const primM = ln.match(/^(?:\w+\s+)?(?:int|double|float|long|boolean|char|short|byte|String)\s+(\w+)\s*=\s*(.+?)\s*;/);
+        if (primM) {
+          const typeM = ln.match(/^(?:\w+\s+)?(int|double|float|long|boolean|char|short|byte|String)/);
+          add('push_main', {}, idx);
+          let val = primM[2].replace(/^["']|["']$/g, '').trim();
+          if (!isNaN(val) && val !== '') val = Number(val);
+          add('var_assign', { type: typeM ? typeM[1] : 'var', name: primM[1], value: val }, idx);
+          return;
+        }
+        // ── var = null ──
+        const nullM = ln.match(/^(\w+)\s*=\s*null\s*;/);
+        if (nullM) { add('null_assign', { varName: nullM[1] }, idx); return; }
+        // ── obj.field = something ──
+        const fsetM = ln.match(/^(\w+)\.(\w+)\s*=\s*(\w+)\s*;/);
+        if (fsetM && !fsetM[0].includes('(')) { { add('field_set', { obj: fsetM[1], field: fsetM[2], val: fsetM[3] }, idx); return; } }
+        // ── ClassName.method() — static call ──
+        const sCallM = ln.match(/^(\w+)\.(\w+)\s*\([^)]*\)\s*;/);
+        if (sCallM) {
+          if (classes[sCallM[1]]) add('static_call', { cls: sCallM[1], method: sCallM[2] }, idx);
+          else add('method_call', { obj: sCallM[1], method: sCallM[2] }, idx);
+          return;
+        }
+        // ── static method: count = count + 1 (field update) ──
+        const staticUpd = ln.match(/^(\w+)\s*=\s*(\w+)\s*[+\-\*\/]\s*(\d+)\s*;/);
+        if (staticUpd && Object.keys(statics).some(k => k.endsWith('.' + staticUpd[1]))) {
+          add('static_update', { name: staticUpd[1], expr: staticUpd[2] + staticUpd[0].slice(staticUpd[1].length + staticUpd[2].length + 1) }, idx);
+        }
+      });
+
+      add('complete', {}, lines.length - 1);
+      return { steps: stepList, classes };
+    }
+
+    // ══════════════════════════════════════════════
+    // ASYNC STEP EXECUTOR — correct speed
+    // ══════════════════════════════════════════════
+    async function execStep(step) {
+      const d = step.data || {};
+      statusEl.textContent = `${step.type.replace(/_/g, ' ')} — line ${step.line + 1}`;
+      highlightActiveLine(step.line);
+      showExplain(step.type, d, currentStep + 1);
+      const spd = parseInt($('speed-sel').value);
+      const anim = Math.min(spd * .55, 500);
+
+      if (step.type === 'class_load') {
+        logMini(`Class Loader: ${d.cls}`);
+
+      } else if (step.type === 'static_init') {
+        const k = `${d.cls}.${d.name}`; statics[k] = d.value; renderMeta();
+        logMini(`static ${k} = ${d.value}`);
+
+      } else if (step.type === 'enter_main') {
+        if (!stack.length) stack.push({ method: 'main', vars: {} });
+        renderStack(); logMini('main() entered');
+
+      } else if (step.type === 'push_main') {
+        if (!stack.length) stack.push({ method: 'main', vars: {} });
+
+      } else if (step.type === 'var_assign') {
+        if (!stack.length) stack.push({ method: 'main', vars: {} });
+        stack[stack.length - 1].vars[d.name] = d.value;
+        renderStack(); logMini(`${d.name} = ${d.value}`);
+
+      } else if (step.type === 'array_create') {
+        const id = 'arr' + nextId++;
+        const defs = d.type === 'String' ? Array(d.size).fill('null') : Array(d.size).fill(0);
+        heap[id] = { className: `${d.type}[${d.size}]`, elems: defs };
+        if (!stack.length) stack.push({ method: 'main', vars: {} });
+        stack[stack.length - 1].vars[d.varName] = `@${id}`;
+        step.data._aid = id; renderAll();
+        await delay(anim * .7);
+        const fi = stack.length - 1;
+        drawArrow(`v-${fi}-${d.varName}`, `o-${id}`, 'blue', `arr-${id}`);
+        logMini(`new ${d.type}[${d.size}] → @${id}`);
+
+      } else if (step.type === 'array_set') {
+        const frame = stack[stack.length - 1];
+        if (frame) { const ref = frame.vars[d.varName]; if (ref && ref.startsWith('@')) { const id = ref.slice(1); if (heap[id] && Array.isArray(heap[id].elems)) { let v = d.value; if (!isNaN(v) && v !== '') v = Number(v); heap[id].elems[d.index] = v; renderHeap(); logMini(`${d.varName}[${d.index}]=${v}`); } } }
+
+      } else if (step.type === 'new_object') {
+        const id = 'obj' + nextId++;
+        const cls = parsedCls[d.cls]; const fields = {};
+        if (cls) cls.fields.forEach(f => { fields[f.name] = (f.type === 'int' || f.type === 'double' || f.type === 'float' || f.type === 'long') ? 0 : 'null'; });
+        if (cls && cls.ctors[d.cls]) {
+          cls.ctors[d.cls].params.forEach((p, pi) => {
+            const parts = p.trim().split(/\s+/), pname = parts[parts.length - 1];
+            if (d.args[pi] !== undefined) { let v = d.args[pi]; if (!isNaN(v) && v !== '') v = Number(v); fields[pname] = v; }
+          });
+        }
+        heap[id] = { className: d.cls, fields };
+        // update static counters
+        for (const k of Object.keys(statics)) {
+          if (k.startsWith(d.cls + '.') && (k.endsWith('.count') || k.endsWith('.total') || k.endsWith('.size')))
+            statics[k] = Number(statics[k]) + 1;
+        }
+        if (!stack.length) stack.push({ method: 'main', vars: {} });
+        stack[stack.length - 1].vars[d.varName] = `@${id}`;
+        step.data._oid = id; renderAll();
+        await delay(anim * .7);
+        const fi = stack.length - 1;
+        drawArrow(`v-${fi}-${d.varName}`, `o-${id}`, 'blue', `ref-${d.varName}-${id}`);
+        logMini(`new ${d.cls} → @${id}`);
+
+      } else if (step.type === 'constructor_call') {
+        const cls = parsedCls[d.cls];
+        const ctorVars = { this: step.data._oid ? `@${step.data._oid}` : '@?' };
+        if (cls && cls.ctors[d.cls]) {
+          cls.ctors[d.cls].params.forEach((p, pi) => {
+            const parts = p.trim().split(/\s+/), pname = parts[parts.length - 1];
+            if (d.args[pi] !== undefined) { let v = d.args[pi]; if (!isNaN(v) && v !== '') v = Number(v); ctorVars[pname] = v; }
+          });
+        }
+        stack.push({ method: `${d.cls}()`, vars: ctorVars });
+        renderStack(); await delay(anim * .4);
+        const fi = stack.length - 1, thisRef = ctorVars.this;
+        if (thisRef && thisRef !== '@?') drawArrow(`v-${fi}-this`, `o-${thisRef.slice(1)}`, 'green', `ctor-this-${fi}`);
+        await delay(anim);
+        // pop
+        stack.pop(); removeArrowsFrom(`v-${stack.length}-`);
+        renderStack(); logMini(`${d.cls}() constructor done`);
+
+      } else if (step.type === 'null_assign') {
+        const frame = stack[stack.length - 1];
+        if (frame && frame.vars[d.varName] !== undefined) {
+          step.data.oldRef = frame.vars[d.varName];
+          removeArrowsFrom(`v-${stack.length - 1}-${d.varName}`);
+          arrows = arrows.filter(a => { if (a.fid === `v-${stack.length - 1}-${d.varName}`) { a.el.remove(); return false; } return true; });
+          frame.vars[d.varName] = 'null'; renderStack();
+          logMini(`${d.varName} = null → GC eligible`);
+        }
+
+      } else if (step.type === 'field_set') {
+        const frame = stack[stack.length - 1];
+        if (frame) {
+          const srcRef = frame.vars[d.obj];
+          if (srcRef && srcRef.startsWith('@')) {
+            const srcId = srcRef.slice(1);
+            const targetRef = frame.vars[d.val];
+            if (heap[srcId]) {
+              const newVal = targetRef || d.val;
+              heap[srcId].fields[d.field] = newVal;
+              step.data.id = srcId; step.data.value = newVal;
+              renderAll(); await delay(anim * .4);
+              if (targetRef && targetRef.startsWith('@')) {
+                const toId = targetRef.slice(1);
+                arrows = arrows.filter(a => { if (a.id === `f-${srcId}-${d.field}`) { a.el.remove(); return false; } return true; });
+                drawArrow(`f-${srcId}-${d.field}`, `o-${toId}`, 'green', `f-${srcId}-${d.field}`);
+              }
+              logMini(`${d.obj}.${d.field} = ${newVal}`);
+            }
+          }
+        }
+
+      } else if (step.type === 'method_call') {
+        const frame = stack[stack.length - 1];
+        const ref = frame ? frame.vars[d.obj] : null; step.data.ref = ref;
+        stack.push({ method: d.method, vars: { this: ref || 'null' } });
+        renderStack(); await delay(anim * .4);
+        const fi = stack.length - 1;
+        if (ref && ref.startsWith('@')) drawArrow(`v-${fi}-this`, `o-${ref.slice(1)}`, 'green', `mth-this-${fi}`);
+        logMini(`${d.obj}.${d.method}()`);
+        await delay(anim);
+        // update fields based on method name heuristic
+        const cls = parsedCls[d.cls || ''];
+        stack.pop(); removeArrowsFrom(`v-${stack.length}-`);
+        renderStack(); logMini(`${d.method}() returned`);
+
+      } else if (step.type === 'static_call') {
+        stack.push({ method: `${d.cls}.${d.method}`, vars: {} });
+        renderStack(); await delay(anim * .5); logMini(`${d.cls}.${d.method}()`);
+        // Side effects on static vars
+        const ck = `${d.cls}.count`, tk = `${d.cls}.total`;
+        if (d.method === 'increment' || d.method === 'add' || d.method === 'push') { if (statics[ck] !== undefined) statics[ck] = Number(statics[ck]) + 1; if (statics[tk] !== undefined) statics[tk] = Number(statics[tk]) + 1; }
+        if (d.method === 'decrement' || d.method === 'pop') { if (statics[ck] !== undefined) statics[ck] = Math.max(0, Number(statics[ck]) - 1); }
+        if (d.method === 'reset') { if (statics[ck] !== undefined) statics[ck] = 0; }
+        stack.pop(); renderMeta(); renderStack();
+
+      } else if (step.type === 'static_update') {
+        for (const k of Object.keys(statics)) {
+          if (k.endsWith('.' + d.name)) { statics[k] = Number(statics[k]) + 1; break; }
+        }
+        renderMeta();
+
+      } else if (step.type === 'complete') {
+        logMini('Execution complete \u2713');
+        clearAllArrows();
+        highlightActiveLine(-1);
+        running = false; btnRun.textContent = '\u25b6 Run'; runDot.classList.remove('on');
+        btnStep.disabled = true; btnRun.disabled = true;
+        progFill.style.width = '100%'; stepBadge.textContent = 'Step ' + steps.length + '/' + steps.length;
+        statusEl.textContent = 'GC sweeping...';
+        try {
+          if (typeof window.runGCAnimation === 'function') {
+            await window.runGCAnimation();
+          }
+        } catch(gcErr) {
+          console.error('[GC Anim] Error:', gcErr);
+        }
+        heap = {}; stack = []; statics = {};
+        renderAll();
+        statusEl.textContent = 'Execution complete \u2014 memory freed';
+        logMini('GC sweep complete \u267b\ufe0f');
+        return;
+      }
+    }
+
+    // ══════════════════════════════════════════════
+    // CONTROLS
+    // ══════════════════════════════════════════════
+    btnParse.addEventListener('click', () => {
+      const src = ta.value.trim();
+      if (!src) { alert('Please enter or load Java code first.'); return; }
+      const res = parseJava(src);
+      parsedCls = res.classes; steps = res.steps;
+      currentStep = 0; heap = {}; stack = []; statics = {}; nextId = 1;
+      clearAllArrows();
+      epBodyEl.innerHTML = '<div class="ep-placeholder"><span>🤖</span>Step through to see JVM explanations!</div>';
+      epHistEl.innerHTML = '<div class="ep-hist-title">STEP HISTORY</div>';
+      epHistEl.style.display = 'none';
+      renderMeta(); renderStack(); renderHeap();
+      highlightActiveLine(-1);
+      progFill.style.width = '0%'; stepBadge.textContent = `Step 0/${steps.length}`;
+      statusEl.textContent = `Parsed: ${steps.length} steps`;
+      btnStep.disabled = false; btnRun.disabled = false;
+      logMini(`✅ ${steps.length} steps — ready`);
+      if (voiceEnabled) speak(`Code parsed successfully. ${steps.length} execution steps generated. Click Step or Run to begin.`);
+    });
+
+    btnStep.addEventListener('click', async () => {
+      if (stepRunning || currentStep >= steps.length) return;
+      stepRunning = true; btnStep.disabled = true; btnRun.disabled = true;
+      await execStep(steps[currentStep]);
+      currentStep++;
+      stepBadge.textContent = `Step ${currentStep}/${steps.length}`;
+      progFill.style.width = `${(currentStep / steps.length) * 100}%`;
+      stepRunning = false;
+      if (currentStep < steps.length) { btnStep.disabled = false; btnRun.disabled = false; }
+    });
+
+    btnRun.addEventListener('click', async () => {
+      if (running) { running = false; btnRun.textContent = '▶ Run'; runDot.classList.remove('on'); btnStep.disabled = false; return; }
+      running = true; btnRun.textContent = '⏸ Pause'; runDot.classList.add('on'); btnStep.disabled = true;
+      while (running && currentStep < steps.length) {
+        await execStep(steps[currentStep]);
+        currentStep++;
+        stepBadge.textContent = `Step ${currentStep}/${steps.length}`;
+        progFill.style.width = `${(currentStep / steps.length) * 100}%`;
+        await delay(parseInt($('speed-sel').value));
+      }
+      if (currentStep >= steps.length) { running = false; btnRun.textContent = '▶ Run'; runDot.classList.remove('on'); }
+    });
+
+    btnReset.addEventListener('click', () => {
+      running = false; btnRun.textContent = '▶ Run'; runDot.classList.remove('on');
+      heap = {}; stack = []; statics = {}; nextId = 1; currentStep = 0; steps = [];
+      clearAllArrows(); highlightActiveLine(-1);
+      renderMeta(); renderStack(); renderHeap();
+      epBodyEl.innerHTML = '<div class="ep-placeholder"><span>🤖</span>Reset complete. Parse to begin!</div>';
+      epHistEl.innerHTML = '<div class="ep-hist-title">STEP HISTORY</div>'; epHistEl.style.display = 'none';
+      btnStep.disabled = true; btnRun.disabled = true;
+      progFill.style.width = '0%'; stepBadge.textContent = 'Step 0/0';
+      statusEl.textContent = 'Reset'; logMini('Reset ↺');
+      speechSynthesis.cancel();
+    });
+
+    // Load first example on start
+    ta.value = EXAMPLES[0]; updateHighlight();
+    statusEl.textContent = 'Ready — parse to begin';
+</script>
+<script>
+// ═══════════════════════════════════════════════
+// STRING POOL + CONSOLE + CLASS LOAD ANIM + FIXES
+// ═══════════════════════════════════════════════
+let stringPool = {}; // "value" -> {id, refs}
+let consoleLines = [];
+const consoleOutput = document.getElementById('console-output');
+const consoleStatus = document.getElementById('console-status');
+
+// ── Console ──
+function consoleLog(msg, type='out') {
+  const t = new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const d = document.createElement('div'); d.className = 'cout';
+  d.innerHTML = `<span class="cout-time">${t}</span><span class="cout-text ${type}">${esc(String(msg))}</span>`;
+  consoleOutput.appendChild(d);
+  consoleOutput.scrollTop = consoleOutput.scrollHeight;
+  const n = consoleOutput.querySelectorAll('.cout').length;
+  consoleStatus.textContent = `${n} line${n>1?'s':''}`;
+  consoleLines.push({msg, type});
+}
+function consoleClear() {
+  consoleOutput.innerHTML = '<div style="color:#555;font-size:10px;padding:4px 0">// Console cleared</div>';
+  consoleLines = []; consoleStatus.textContent = 'No output';
+}
+document.getElementById('btn-clear-console').addEventListener('click', consoleClear);
+
+// Console resize
+const cr = document.getElementById('console-resize'), cp = document.getElementById('console-panel');
+let crDragging = false, crStartY = 0, crStartH = 0;
+cr.addEventListener('mousedown', e=>{crDragging=true;crStartY=e.clientY;crStartH=cp.offsetHeight;e.preventDefault();});
+document.addEventListener('mousemove', e=>{if(!crDragging)return;const newH=Math.max(60,Math.min(crStartH-(e.clientY-crStartY),400));cp.style.height=newH+'px';});
+document.addEventListener('mouseup', ()=>crDragging=false);
+
+// ── String Pool Render ──
+function renderStringPool() {
+  // Remove existing pool section from heap
+  const existing = document.getElementById('string-pool-section');
+  if (existing) existing.remove();
+  if (!Object.keys(stringPool).length) return;
+  const heapBody = document.getElementById('heap-body');
+  const div = document.createElement('div');
+  div.id = 'string-pool-section'; div.className = 'spool-section';
+  div.innerHTML = `<div class="spool-title">🔤 String Constant Pool</div>` +
+    Object.entries(stringPool).map(([val, {id, refs}]) =>
+      `<div class="spool-item"><span class="spool-addr" id="sp-${id}">SP:${id}</span><span class="spool-val">"${esc(val)}"</span><span class="spool-refs">${refs} ref${refs!==1?'s':''}</span></div>`
+    ).join('');
+  heapBody.appendChild(div);
+}
+
+function internString(val) {
+  if (stringPool[val]) { stringPool[val].refs++; return `SP:${stringPool[val].id}`; }
+  const id = 's' + (Object.keys(stringPool).length + 1);
+  stringPool[val] = {id, refs:1};
+  return `SP:${id}`;
+}
+
+// ── 3D Class Loading Animation ──
+async function animateClassLoad(cls, metaBody, delayFn) {
+  const phases = [
+    {icon:'📂', text:'Loading ' + cls + '.class from classpath'},
+    {icon:'🔍', text:'Bytecode verification (JVM safety check)'},
+    {icon:'🔗', text:'Resolving symbolic references'},
+    {icon:'📦', text:'Creating metadata in Metaspace'}
+  ];
+  const spd = parseInt(document.getElementById('speed-sel').value);
+  const phaseDuration = Math.min(spd * 0.28, 380);
+
+  // 3D card wrapper
+  const block = document.createElement('div');
+  block.className = 'cls-load-3d-wrap';
+  block.innerHTML =
+    '<div class="cls-load-3d-title"><span>⚡</span> ClassLoader: <em style="color:#4ec9b0;font-style:normal">' + cls + '</em></div>' +
+    '<div class="cls-load-orbit" id="cls-orbit-' + cls + '">' +
+      '<div class="cls-load-orbit-ring"></div>' +
+      '<div class="cls-load-orbit-ring2"></div>' +
+      '<div class="cls-load-cube">☕</div>' +
+    '</div>' +
+    '<div id="cls-phases-' + cls + '"></div>';
+  metaBody.prepend(block);
+
+  // Burst particles from orbit
+  const orbit = block.querySelector('.cls-load-orbit');
+  const colors = ['#58a6ff','#bc8cff','#4ec9b0','#e3b341','#3fb950'];
+  for (let p = 0; p < 8; p++) {
+    const pt = document.createElement('div');
+    pt.className = 'cls-load-particle';
+    const angle = (p / 8) * Math.PI * 2;
+    const dist = 28 + Math.random() * 16;
+    pt.style.setProperty('--px', Math.cos(angle) * dist + 'px');
+    pt.style.setProperty('--py', Math.sin(angle) * dist + 'px');
+    pt.style.background = colors[p % colors.length];
+    pt.style.animationDelay = (p * 0.08) + 's';
+    pt.style.left = '50%'; pt.style.top = '50%';
+    pt.style.marginLeft = '-2px'; pt.style.marginTop = '-2px';
+    orbit.appendChild(pt);
+  }
+
+  const phaseContainer = block.querySelector('#cls-phases-' + cls);
+  for (let i = 0; i < phases.length; i++) {
+    const row = document.createElement('div');
+    row.className = 'phase-row active';
+    row.style.animationDelay = (i * 0.07) + 's';
+    row.innerHTML = '<span class="phase-spin"></span><span>' + phases[i].icon + ' ' + phases[i].text + '</span>';
+    phaseContainer.appendChild(row);
+    await delayFn(phaseDuration);
+    row.className = 'phase-row done';
+    row.innerHTML = '<span class="phase-check">✓</span><span>' + phases[i].icon + ' ' + phases[i].text + '</span>';
+  }
+
+  await delayFn(200);
+  block.style.transition = 'all .4s ease';
+  block.style.opacity = '0';
+  block.style.maxHeight = '0';
+  block.style.padding = '0';
+  block.style.marginBottom = '0';
+  await delayFn(420);
+  block.remove();
+}
+
+// (Compiler removed — use ⚡ Parse to begin visualization)
+
+// ── FIXED Clear button — clears ALL state ──
+document.getElementById('ct-clear').addEventListener('click', () => {
+  if (!confirm('Clear editor and reset simulation?')) return;
+  // Clear editor
+  const ta = document.getElementById('code-textarea');
+  ta.value = '';
+  // Reset all simulation state
+  if (typeof clearAllArrows === 'function') clearAllArrows();
+  if (typeof highlightActiveLine === 'function') highlightActiveLine(-1);
+  heap = {}; stack = []; statics = {}; nextId = 1;
+  currentStep = 0; steps = []; stringPool = {};
+  running = false; stepRunning = false;
+  if (typeof renderMeta==='function'){renderMeta();renderStack();renderHeap();}
+  if (typeof renderStringPool==='function') renderStringPool();
+  // Reset UI
+  const overlayContainer = document.getElementById('error-overlays');
+  if (overlayContainer) overlayContainer.innerHTML = '';
+  document.getElementById('ep-body').innerHTML = '<div class="ep-placeholder" style="font-size:14px; text-align:center; margin-top:20px; color:var(--muted);"><span>✍️</span><br><br>Write your new Java program here...</div>';
+  document.getElementById('ep-hist').style.display = 'none';
+  document.getElementById('ep-hist').innerHTML = '<div class="ep-hist-title">STEP HISTORY</div>';
+  document.getElementById('btn-step').disabled = true;
+  document.getElementById('btn-run').disabled = true;
+  document.getElementById('btn-run').textContent = '▶ Run';
+  document.getElementById('run-dot').classList.remove('on');
+  document.getElementById('prog-fill').style.width = '0%';
+  document.getElementById('step-badge').textContent = 'Step 0/0';
+  document.getElementById('status-text').textContent = 'Editor cleared';
+  consoleClear();
+  consoleLog('Editor cleared. Ready for new code.', 'jvm');
+  if (typeof updateHighlight === 'function') updateHighlight();
+  if (typeof setStatus === 'function') setStatus('Cleared');
+});
+</script><script>
+// ═══════════════════════════════════════════════
+// ENHANCEMENTS: String Pool + println + class_load anim + parser extensions
+// ═══════════════════════════════════════════════
+
+// Override renderAll to also render string pool
+const _origRenderAll = renderAll;
+renderAll = function() { _origRenderAll(); renderStringPool(); };
+
+// Override renderHeap to handle String type with pool awareness
+const _origRenderHeap = renderHeap;
+
+// Override execStep to add class_load animation and println support
+const _origExecStep = execStep;
+
+async function throwException(type, msg, line) {
+  running = false; stepRunning = false;
+  document.getElementById('btn-run').textContent = '▶ Run';
+  document.getElementById('run-dot').classList.remove('on');
+  
+  // Highlight line in red
+  highlightActiveLine(line);
+  const ov = document.getElementById('active-line-ov');
+  ov.style.backgroundColor = 'rgba(248, 81, 73, 0.2)';
+  ov.style.borderLeftColor = '#f85149';
+  
+  // Stack trace
+  let trace = `Exception in thread "main" java.lang.${type}: ${msg}\n`;
+  for (let i = stack.length - 1; i >= 0; i--) {
+    trace += `\tat ${stack[i].method}(Main.java:${line+1})\n`;
+  }
+  consoleLog(trace, 'err');
+  
+  if (typeof showExplain === 'function') {
+    showExplain('exception', {type, msg, line}, currentStep + 1);
+  }
+  document.getElementById('status-text').textContent = `Runtime Exception: ${type}`;
+  throw new Error('JVM Halts'); // Stops the execution loop
+}
+
+execStep = async function(step) {
+  const d = step.data || {};
+  const metaBody = document.getElementById('meta-body');
+  const spd = parseInt(document.getElementById('speed-sel').value);
+  const delayFn = ms => new Promise(r => setTimeout(r, ms));
+
+  // --- Pre-execution Safety Checks ---
+  if (step.type === 'field_set' || step.type === 'method_call') {
+    const frame = stack[stack.length - 1];
+    if (frame) {
+      const ref = frame.vars[d.obj];
+      if (ref === 'null') {
+        await throwException('NullPointerException', `Cannot invoke method or access field on null object '${d.obj}'`, step.line);
+        return;
+      }
+    }
+  }
+  if (step.type === 'array_set') {
+    const frame = stack[stack.length - 1];
+    if (frame) {
+      const ref = frame.vars[d.varName];
+      if (ref === 'null') {
+        await throwException('NullPointerException', `Cannot store to array because '${d.varName}' is null`, step.line);
+        return;
+      }
+      if (ref && ref.startsWith('@')) {
+        const arr = heap[ref.slice(1)];
+        if (arr && Array.isArray(arr.elems)) {
+          if (d.index < 0 || d.index >= arr.elems.length) {
+            await throwException('ArrayIndexOutOfBoundsException', `Index ${d.index} out of bounds for length ${arr.elems.length}`, step.line);
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  if (step.type === 'throw_exp') {
+    await throwException(d.type, d.msg, step.line);
+    return;
+  }
+
+  if (step.type === 'class_load') {
+    // Play class loading animation
+    await animateClassLoad(d.cls, metaBody, delayFn);
+    consoleLog(`📦 Class Loader: ${d.cls} loaded into Metaspace`, 'jvm');
+    return;
+  }
+
+  if (step.type === 'println') {
+    // System.out.println simulation
+    consoleLog(`${d.value}`, 'sys');
+    document.getElementById('console-status').textContent = `${consoleLines.length} lines`;
+    return;
+  }
+
+  if (step.type === 'var_assign') {
+    // Handle String interning
+    if (d.type === 'String' && typeof d.value === 'string' && d.value !== 'null') {
+      const poolRef = internString(d.value);
+      // Store both in frame
+      if (!stack.length) stack.push({method:'main',vars:{}});
+      stack[stack.length-1].vars[d.name] = poolRef;
+      renderStack(); renderStringPool();
+      if (typeof showExplain === 'function') {
+        showExplain('string_pool', {name: d.name, value: d.value, ref: poolRef}, (currentStep||0)+1);
+      }
+      document.getElementById('status-text').textContent = `String "${d.value}" → String Pool`;
+      document.getElementById('console-mini').textContent = `String Pool: "${d.value}" interned`;
+      return;
+    }
+  }
+
+  if (step.type === 'loop_iter') {
+    // Show loop iteration
+    consoleLog(`🔄 Loop iteration ${d.iter}: ${d.varName} = ${d.val}`, 'jvm');
+    if (!stack.length) stack.push({method:'main',vars:{}});
+    stack[stack.length-1].vars[d.varName] = d.val;
+    renderStack();
+    return;
+  }
+
+  if (step.type === 'if_branch') {
+    consoleLog(`🔀 if(${d.condition}) → ${d.result ? 'true branch' : 'false branch'}`, 'jvm');
+    return;
+  }
+
+  try {
+    return await _origExecStep(step);
+  } catch (err) {
+    if (err.message === 'JVM Halts') return;
+    throw err;
+  }
+};
+
+// Add to EXPLAIN engine
+const _origGetExpl = getExpl;
+getExpl = function(type, data) {
+  if (type === 'string_pool') return {
+    badge: 'b-arr', bl: 'String Pool',
+    text: `<code>String ${data.name} = "${data.value}"</code> → JVM checks the <strong>String Constant Pool</strong>. Since this literal exists (or is new), a reference <em>${data.ref}</em> is stored. The variable <strong>${data.name}</strong> on the stack points to the pool entry.`,
+    why: `String literals are interned — shared in the String Pool. <code>new String("x")</code> creates a heap object instead. This saves memory for repeated string values.`,
+    voice: `String ${data.name} is assigned the literal ${data.value}. Java checks the String Constant Pool. If this string already exists there, the same reference is reused. This saves memory.`
+  };
+  if (type === 'println') return {
+    badge: 'b-jvm', bl: 'Console Output',
+    text: `<code>System.out.println("${data.value}")</code> — writes output to the standard output stream. The value is printed to the console.`,
+    why: `System.out is a static PrintStream object. println() appends a newline. Output is buffered and flushed.`,
+    voice: `System dot out dot println outputs: ${data.value}`
+  };
+  if (type === 'loop_iter') return {
+    badge: 'b-stk', bl: 'Loop Iteration',
+    text: `Loop variable <strong>${data.varName}</strong> = <em>${data.val}</em> (iteration ${data.iter}). The JVM checks the loop condition before each iteration.`,
+    why: `For loops use: init → condition check → body → increment → repeat. The loop variable lives in the current stack frame.`,
+    voice: `Loop iteration ${data.iter}. Variable ${data.varName} equals ${data.val}.`
+  };
+  if (type === 'if_branch') return {
+    badge: 'b-stk', bl: 'Conditional Branch',
+    text: `<code>if(${data.condition})</code> evaluates to <em>${data.result ? 'true' : 'false'}</em>. JVM jumps to the ${data.result ? 'if' : 'else'} branch.`,
+    why: `Conditionals use bytecode jump instructions (if_icmpge etc). The JVM evaluates the condition and sets the program counter accordingly.`,
+    voice: `Condition ${data.condition} is ${data.result ? 'true' : 'false'}. JVM takes the ${data.result ? 'if' : 'else'} branch.`
+  };
+  if (type === 'exception') return {
+    badge: 'b-gc', bl: 'Runtime Exception',
+    text: `An exception of type <strong>${data.type}</strong> was thrown: <em>"${data.msg}"</em>. The JVM halts execution because there is no try-catch block to handle it.`,
+    why: `Exceptions disrupt the normal flow of instructions. When unhandled, they propagate up the call stack until they crash the thread.`,
+    voice: `A runtime exception occurred: ${data.type}. ${data.msg}. Execution is halted.`
+  };
+  if (type === 'catch_block') return {
+    badge: 'b-stk', bl: 'Exception Caught',
+    text: `The JVM enters the <code>catch(${data.expType} ${data.varName})</code> block. The exception is caught and execution continues normally.`,
+    why: `A catch block prevents the exception from crashing the thread. It allows graceful error recovery.`,
+    voice: `Exception caught by catch block. Execution will resume normally.`
+  };
+  return _origGetExpl(type, data);
+};
+
+// Override renderMeta to show Methods and Fields
+const _origRenderMeta = renderMeta;
+renderMeta = function() {
+  const by = {};
+  for (const [k, v] of Object.entries(statics)) { const [cls, ...r] = k.split('.'); if (!by[cls]) by[cls] = []; by[cls].push({ type: 'static', n: r.join('.'), v }); }
+  
+  // Mix in parsed classes
+  for (const cls in parsedCls) {
+    if (!by[cls]) by[cls] = [];
+    const cInfo = parsedCls[cls];
+    cInfo.fields.forEach(f => {
+      if (!by[cls].some(x => x.type === 'static' && x.n === f.name)) {
+        by[cls].push({ type: 'field', n: f.name, v: f.type });
+      }
+    });
+    Object.keys(cInfo.methods).forEach(m => {
+      by[cls].push({ type: 'method', n: m + '()', v: cInfo.methods[m].returnType || 'void' });
+    });
+  }
+
+  const metaEl = document.getElementById('meta-body');
+  metaEl.innerHTML = Object.entries(by).map(([cls, items]) => {
+    const rows = items.map(({ type, n, v }) => {
+      if (type === 'static') return '<div class="mi" id="m-' + cls + '-' + n + '"><span class="mkey" style="color:#e3b341">static ' + n + '</span><span style="color:var(--muted)">&nbsp;=&nbsp;</span><span class="mval">' + esc(v) + '</span></div>';
+      if (type === 'field') return '<div class="mi"><span class="mkey" style="color:#bc8cff">field ' + n + '</span><span style="color:var(--muted)">&nbsp;:&nbsp;</span><span class="mval" style="color:#4ec9b0">' + esc(v) + '</span></div>';
+      if (type === 'method') return '<div class="mi"><span class="mkey" style="color:#dcdcaa">method ' + n + '</span><span style="color:var(--muted)">&nbsp;→&nbsp;</span><span class="mval" style="color:#569cd6">' + esc(v) + '</span></div>';
+      return '';
+    }).join('');
+    return '<div class="mc"><div class="mc-cls">class ' + cls + '</div>' + rows + '</div>';
+  }).join('') || '<div class="ph"><span>📦</span>Metaspace is empty</div>';
+};
+
+// Extend parser to detect println, for-loops, if-statements, and exceptions
+const _origParseJava = parseJava;
+parseJava = function(src) {
+  const result = _origParseJava(src);
+  const lines = src.split('\n');
+  const newSteps = [];
+
+  lines.forEach((raw, idx) => {
+    const ln = raw.trim();
+    // System.out.println(...)
+    const printM = ln.match(/^System\.out\.println\s*\((.+)\)\s*;/);
+    if (printM) {
+      let val = printM[1].replace(/^["']|["']$/g,'').trim();
+      newSteps.push({type:'println', data:{value: val || ''}, line: idx});
+    }
+    // Basic for loop header
+    const forM = ln.match(/^for\s*\(\s*int\s+(\w+)\s*=\s*(\d+)\s*;\s*\w+\s*[<>]=?\s*(\d+)\s*;/);
+    if (forM) {
+      const [,varN, start, end] = forM;
+      const s = parseInt(start), e = parseInt(end);
+      for (let i = s; i < e && i < s+6; i++) { // limit to 6 iterations for demo
+        newSteps.push({type:'loop_iter', data:{varName:varN, val:i, iter:i-s+1}, line: idx});
+      }
+    }
+    // if statement
+    const ifM = ln.match(/^if\s*\((.+?)\)\s*\{?/);
+    if (ifM && !ln.startsWith('//')) {
+      newSteps.push({type:'if_branch', data:{condition: ifM[1].trim(), result: true}, line: idx});
+    }
+    // while loop
+    const whileM = ln.match(/^while\s*\((.+?)\)\s*\{?/);
+    if (whileM && !ln.startsWith('//')) {
+      // Simulate 3 iterations
+      for (let i = 1; i <= 3; i++) {
+        newSteps.push({type:'loop_iter', data:{varName:'(while)', val:`iter ${i}`, iter:i}, line: idx});
+      }
+    }
+    // try catch
+    const catchM = ln.match(/^catch\s*\(\s*(\w+)\s+(\w+)\s*\)\s*\{?/);
+    if (catchM && !ln.startsWith('//')) {
+      newSteps.push({type:'catch_block', data:{expType: catchM[1], varName: catchM[2]}, line: idx});
+    }
+    // throw new Exception
+    const throwM = ln.match(/^throw\s+new\s+(\w+)\s*\(\s*"(.*?)"\s*\)\s*;/);
+    if (throwM && !ln.startsWith('//')) {
+      newSteps.push({type:'throw_exp', data:{type: throwM[1], msg: throwM[2]}, line: idx});
+    }
+  });
+
+  // Merge new steps at appropriate positions
+  if (newSteps.length > 0) {
+    // Insert before 'complete'
+    const completeIdx = result.steps.findIndex(s => s.type === 'complete');
+    if (completeIdx > -1) {
+      result.steps.splice(completeIdx, 0, ...newSteps);
+    }
+  }
+  return result;
+};
+
+// Reset string pool on reset/parse
+const _origBtnParse = document.getElementById('btn-parse');
+const _parseHandler = () => { stringPool = {}; renderStringPool(); };
+_origBtnParse.addEventListener('click', _parseHandler);
+document.getElementById('btn-reset').addEventListener('click', () => {
+  stringPool = {}; renderStringPool(); consoleClear();
+  consoleLog('Simulation reset. Ready for new code.', 'jvm');
+}, true);
+
+
+// ═══════════════════════════════════════════════
+// GARBAGE COLLECTOR 3D SWEEP ANIMATION (global)
+// ═══════════════════════════════════════════════
+window.runGCAnimation = async function() {
+  const delayFn = ms => new Promise(r => setTimeout(r, ms));
+
+  const heapEntries  = Object.entries(heap);
+  const totalObjs    = heapEntries.length;
+  const totalFrames  = stack.length;
+  const totalStatics = Object.keys(statics).length;
+
+  // Build overlay DOM manually (no template literals w/ special chars)
+  const overlay = document.createElement('div');
+  overlay.id = 'gc-overlay';
+
+  const stage = document.createElement('div');
+  stage.className = 'gc-stage';
+
+  const title = document.createElement('div');
+  title.className = 'gc-title';
+  title.innerHTML = '\u267b\ufe0f Garbage Collector Running';
+
+  const subtitle = document.createElement('div');
+  subtitle.className = 'gc-subtitle';
+  subtitle.textContent = 'JVM shutdown \u2014 sweeping all unreachable objects from heap memory';
+
+  const arena = document.createElement('div');
+  arena.className = 'gc-arena';
+  arena.id = 'gc-arena';
+
+  const grid = document.createElement('div'); grid.className = 'gc-grid';
+  const trail = document.createElement('div'); trail.className = 'gc-trail'; trail.id = 'gc-trail';
+  const robot = document.createElement('div'); robot.className = 'gc-robot'; robot.id = 'gc-robot';
+  robot.style.left = '-40px';
+  const robotGlow = document.createElement('div'); robotGlow.className = 'gc-robot-glow';
+  const robotIcon = document.createElement('span'); robotIcon.textContent = '\u267b\ufe0f';
+  robot.appendChild(robotGlow); robot.appendChild(robotIcon);
+
+  arena.appendChild(grid); arena.appendChild(trail); arena.appendChild(robot);
+
+  const progressBar = document.createElement('div'); progressBar.className = 'gc-progress-bar';
+  const progressFill = document.createElement('div'); progressFill.className = 'gc-progress-fill'; progressFill.id = 'gc-prog';
+  progressBar.appendChild(progressFill);
+
+  const gcLog = document.createElement('div'); gcLog.className = 'gc-log'; gcLog.id = 'gc-log';
+  gcLog.textContent = 'Initialising GC sweep\u2026';
+
+  stage.appendChild(title);
+  stage.appendChild(subtitle);
+  stage.appendChild(arena);
+  stage.appendChild(progressBar);
+  stage.appendChild(gcLog);
+  overlay.appendChild(stage);
+  document.body.appendChild(overlay);
+  await delayFn(600);
+
+  const arenaW = arena.offsetWidth;
+
+  // Lay out heap chips
+  const chips = [];
+  const maxChips = Math.min(totalObjs, 7);
+  const spacing = arenaW / (maxChips + 1);
+  heapEntries.slice(0, maxChips).forEach(([id, obj], i) => {
+    const chip = document.createElement('div');
+    chip.className = 'gc-heap-obj';
+    chip.textContent = '@' + id + ' ' + obj.className;
+    const xPos = spacing * (i + 1) - 20;
+    chip.style.left = xPos + 'px';
+    arena.appendChild(chip);
+    chips.push({ el: chip, x: xPos, id });
+  });
+
+  await delayFn(400);
+
+  function spawnParticles(x, y, count) {
+    const colors = ['#f85149','#e3b341','#3fb950','#58a6ff','#bc8cff'];
+    for (let i = 0; i < count; i++) {
+      const pt = document.createElement('div');
+      pt.className = 'gc-particle';
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+      const dist  = 18 + Math.random() * 30;
+      pt.style.setProperty('--gx', (Math.cos(angle) * dist) + 'px');
+      pt.style.setProperty('--gy', (Math.sin(angle) * dist) + 'px');
+      pt.style.left = x + 'px'; pt.style.top = y + 'px';
+      pt.style.background = colors[i % colors.length];
+      pt.style.animationDelay = (i * 0.04) + 's';
+      arena.appendChild(pt);
+      setTimeout(() => { if (pt.parentNode) pt.remove(); }, 1100);
+    }
+  }
+
+  const phases = [
+    'Stopping all non-daemon threads\u2026',
+    'Running JVM shutdown hooks\u2026',
+    'Marking heap roots as unreachable\u2026',
+    'GC sweep: collecting heap objects\u2026',
+    'Releasing Metaspace class data\u2026',
+    'Freeing native memory\u2026',
+    'JVM process terminated \u2713'
+  ];
+
+  gcLog.textContent = phases[0]; await delayFn(700);
+  gcLog.textContent = phases[1]; await delayFn(700);
+  gcLog.textContent = phases[2];
+
+  const enterTarget = chips.length > 0 ? Math.max(0, chips[0].x - 50) : arenaW * 0.1;
+  robot.style.transition = 'left 1.2s cubic-bezier(.4,0,.2,1)';
+  robot.style.left = enterTarget + 'px';
+  await delayFn(1300);
+
+  gcLog.textContent = phases[3];
+
+  for (let i = 0; i < chips.length; i++) {
+    const { el, x, id } = chips[i];
+    const targetX = Math.max(0, x - 16);
+    robot.style.transition = 'left 1.0s cubic-bezier(.4,0,.2,1)';
+    robot.style.left = targetX + 'px';
+    trail.style.transition = 'width 1.0s linear';
+    trail.style.width = (targetX + 19) + 'px';
+    await delayFn(1100);
+
+    gcLog.innerHTML = 'Collecting <span>@' + id + ' ' + heapEntries[i][1].className + '</span>\u2026';
+    el.classList.add('collected');
+    spawnParticles(x + 20, 50, 10);
+    await delayFn(750);
+
+    progressFill.style.width = ((i + 1) / Math.max(chips.length, 1) * 100) + '%';
+    await delayFn(250);
+  }
+
+  robot.style.transition = 'left 1.0s ease-in';
+  robot.style.left = (arenaW - 5) + 'px';
+  trail.style.transition = 'width 1.0s linear';
+  trail.style.width = arenaW + 'px';
+  await delayFn(1100);
+
+  progressFill.style.width = '100%';
+  gcLog.textContent = phases[4]; await delayFn(700);
+  gcLog.textContent = phases[5]; await delayFn(600);
+  gcLog.textContent = phases[6]; await delayFn(400);
+
+  // Done burst
+  arena.innerHTML = '<div class="gc-done-burst">\u2705</div>';
+
+  const statsDiv = document.createElement('div');
+  statsDiv.className = 'gc-stats';
+  statsDiv.innerHTML =
+    '<div class="gc-stat-box"><span class="gc-stat-num">' + totalObjs    + '</span><span class="gc-stat-lbl">OBJECTS FREED</span></div>' +
+    '<div class="gc-stat-box"><span class="gc-stat-num">' + totalFrames  + '</span><span class="gc-stat-lbl">FRAMES CLEARED</span></div>' +
+    '<div class="gc-stat-box"><span class="gc-stat-num">' + totalStatics + '</span><span class="gc-stat-lbl">STATICS WIPED</span></div>';
+  stage.appendChild(statsDiv);
+
+  await delayFn(2200);
+  overlay.style.transition = 'opacity .6s ease';
+  overlay.style.opacity = '0';
+  await delayFn(650);
+  overlay.remove();
+};
+
+console.log('[JRE Pro] Enhancement patch loaded.');
+</script></body>
+
+</html>
+
+
+
